@@ -183,3 +183,27 @@ aside p {
     height: 60px;
   }
 }
+@media (min-width: 850px) and (max-height: 880px) {
+  header {
+    padding: 17px 0;
+  }
+  .work {
+    margin-top: 23px;
+  }
+  aside {
+    padding: 18px 20px;
+  }
+  section + section {
+    padding-top: 14px;
+    margin-top: 15px;
+  }
+  .dual > .row {
+    margin: 11px 0 8px;
+  }
+  .tile .chip {
+    height: 46px;
+  }
+  .templates {
+    margin-bottom: 10px;
+  }
+}

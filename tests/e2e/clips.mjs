@@ -141,9 +141,12 @@ export async function run({
     el.dispatchEvent(new Event('input'))
   })
   await p.click('.selection button')
+  await p.select('.selection select', 'oldest')
   const md = await download('md')
   assert.ok(md.includes('> ' + alpha) && md.includes('> ' + beta) && md.includes(clips[0].url))
   assert.ok(!/ignore|sid=/.test(md))
+  assert.ok(md.indexOf(alpha) < md.indexOf(beta))
+  await p.select('.selection select', 'newest')
   const txt = await download('txt')
   assert.ok(txt.startsWith(beta) && txt.includes(alpha))
   if (process.env.CLIPBOARD_TEST === '1') {
@@ -170,7 +173,7 @@ export async function run({
     log('Merged clipboard result across two pages')
   }
   await shot(p, 'clips')
-  log('Filtering never exports hidden selections. Verified real MD, TXT and JSON downloads')
+  log('Filtering and order preserved across real MD, TXT and JSON downloads')
   await p.click('.batch .danger')
   await p.waitForSelector('dialog[open]')
   await p.keyboard.press('Escape')

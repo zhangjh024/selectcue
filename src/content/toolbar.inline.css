@@ -671,3 +671,9 @@ textarea {
 .query {
   margin-top: 1px;
 }
+.source-result .block {
+  margin: 0 0 10px;
+  background: var(--active);
+  padding: 7px 9px;
+  overflow-wrap: anywhere;
+}

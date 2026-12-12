@@ -42,11 +42,14 @@ export function search(ui: Surface, mode: 'search' | 'sources', translated = fal
   results.setAttribute('aria-live', 'polite')
   const previewNote = el('p', 'note')
   const previewButtons = el('div', 'tools')
+  const source = el('div', 'source-result')
   const showPrimary = (query: string) => {
     const href = primary(query)
     results.replaceChildren()
+    source.replaceChildren()
+    source.hidden = !href
     if (href)
-      results.append(
+      source.append(
         link(
           t('Open original', '打开原文') + ' · ' + new URL(href).hostname,
           href,
@@ -200,6 +203,6 @@ export function search(ui: Surface, mode: 'search' | 'sources', translated = fal
   })
 
   scope.addEventListener('change', update)
-  ui.draw(ui.header(heading), form, choices, site, details, previewNote, results)
+  ui.draw(ui.header(heading), source, form, choices, site, details, previewNote, results)
   update()
 }

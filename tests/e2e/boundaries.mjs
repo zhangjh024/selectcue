@@ -150,9 +150,15 @@ export async function run({
     },
     cross,
   )
+  // A process swap can temporarily leave the old execution context attached.
+  await waitFor(async () => {
+    const candidate = p.frames().find((f) => f.url() === cross)
+    return candidate?.evaluate(
+      () => document.readyState === 'complete' && !!document.querySelector('#inner'),
+    )
+  }, Boolean)
   frame = await p.waitForFrame((f) => f.url() === cross)
-  await frame.waitForSelector('#inner')
-  await delay(220)
+  await delay(180)
   await frame.evaluate(() => getSelection().removeAllRanges())
   await selectText(p, '#inner', 'Hello there', frame)
   await frame.waitForSelector('[data-selectcue]')

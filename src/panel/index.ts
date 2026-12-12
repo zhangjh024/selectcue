@@ -58,6 +58,7 @@ async function main() {
   let type = 'md'
   let revision = 0
   let shown = 30
+  let oldest = false
   const count = el('span', 'pill')
   const query = el('input')
   query.type = 'search'
@@ -100,7 +101,7 @@ async function main() {
   }
   function refreshControls() {
     const total = marked.size
-    const items = clips.filter((c) => marked.has(c.id))
+    const items = visible.filter((c) => marked.has(c.id))
     count.textContent = String(clips.length)
     const all = visible.length > 0 && visible.every((c) => marked.has(c.id))
     label.textContent = total
@@ -113,8 +114,23 @@ async function main() {
       'quiet',
     )
     allButton.disabled = !visible.length
+    const order = select(
+      t('Clip order', '片段排序'),
+      [
+        option('newest', t('Newest first', '从新到旧')),
+        option('oldest', t('Oldest first', '从旧到新')),
+      ],
+      oldest ? 'oldest' : 'newest',
+      (value) => {
+        oldest = value === 'oldest'
+        shown = 30
+        renderList()
+        tools.querySelector('select')?.focus({ preventScroll: true })
+      },
+    )
     tools.replaceChildren(
       allButton,
+      order,
       el(
         'div',
         'inline',
@@ -178,7 +194,7 @@ async function main() {
       'primary',
     )
     merge.disabled = !total
-    merge.title = t('Copy selected excerpts in newest-first order', '按时间从新到旧复制所选片段')
+    merge.title = t('Copy the selected excerpts in the order shown', '按显示顺序合并复制所选片段')
     const exportSet = total ? items : visible
     const download = button(
       total ? t('Export selected', '导出所选') : t('Export shown', '导出结果'),
@@ -196,7 +212,14 @@ async function main() {
       },
     )
     bar.replaceChildren(
+      el('h2', 'wide', t('Merge & copy', '合并复制')),
+      el(
+        'p',
+        'wide small',
+        t('Choose clips to copy in the order shown.', '按列表顺序合并所选片段。'),
+      ),
       el('div', 'row batch', format, merge, clear),
+      el('h2', 'wide', t('Save to a file', '保存为文件')),
       el('div', 'row export', saveAs, download),
       el(
         'p',
@@ -353,6 +376,7 @@ async function main() {
     visible = clips.filter(
       (c) => !q || [c.text, c.url, c.title].some((s) => s.toLocaleLowerCase().includes(q)),
     )
+    if (oldest) visible.reverse()
     // Never merge, export or remove a selection hidden by the current filter.
     if (marked.size) marked = new Set(visible.filter((c) => marked.has(c.id)).map((c) => c.id))
     search.hidden = !clips.length
