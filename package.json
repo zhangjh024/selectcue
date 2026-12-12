@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/unit/*.test.ts",
     "test:chrome": "npm run build && node tests/e2e/chrome.mjs",
+    "test:navigation": "npm run build && node tests/e2e/navigation.mjs",
     "test:vault": "npm run build && node tests/e2e/vault.mjs",
     "test:sites": "npm run build && node tests/e2e/web.mjs",
     "test:services": "npm run build && node tests/e2e/services.mjs",

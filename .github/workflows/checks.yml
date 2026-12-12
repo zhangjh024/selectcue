@@ -1,0 +1,44 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run zip
+      - name: Load the extracted release in Chrome
+        env:
+          CLIPBOARD_TEST: '1'
+        run: |
+          google-chrome --version
+          unzip -q artifacts/selectcue-*.zip -d artifacts/unpacked
+          export EXTENSION_DIR=artifacts/unpacked
+          node tests/e2e/chrome.mjs
+          node tests/e2e/navigation.mjs
+          node tests/e2e/vault.mjs
+      - name: Verify build reproducibility
+        run: |
+          cp artifacts/*.sha256 expected
+          npm run build
+          node scripts/pack.mjs
+          cd artifacts
+          sha256sum -c ../expected
