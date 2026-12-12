@@ -11,6 +11,11 @@ test('a complete, consistent ECB day is required before replacing a cached set',
   }))
   assert.equal(readRates(data)?.rates.EUR, 1)
   assert.equal(readRates(data)?.rates.USD, 1.14)
+  const euro = { ...data[0], quote: 'EUR', rate: 1 }
+  assert.deepEqual(readRates(data), readRates([...data, euro]))
+  assert.equal(readRates([...data, euro, euro]), null)
+  assert.equal(readRates([...data, { ...euro, rate: 1.2 }]), null)
+  assert.equal(readRates(data, Date.parse('2025-09-24T20:00:00Z')), null)
   for (const bad of [
     { rate: -3 },
     { rate: Infinity },

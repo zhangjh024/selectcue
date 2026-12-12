@@ -29,7 +29,9 @@ const payload = Object.fromEntries(
     .map((f) => [f, files[f]]),
 )
 const data = zipSync(payload, { level: 9, mtime: new Date(2026, 0, 1, 0, 0, 0) })
-assert.deepEqual(unzipSync(data), payload)
+const extracted = unzipSync(data)
+assert.deepEqual(Object.keys(extracted).sort(), Object.keys(payload))
+for (const [file, bytes] of Object.entries(payload)) assert.deepEqual(extracted[file], bytes, file)
 const sum = createHash('sha256').update(data).digest('hex')
 const name = 'selectcue-' + version + '.zip'
 await mkdir('artifacts', { recursive: true })

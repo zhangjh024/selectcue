@@ -29,7 +29,9 @@ export const ratesUrl = 'https://api.frankfurter.dev/v2/providers/ecb/rates?base
 export function readRates(data: unknown, now = Date.now()): RateTable | null {
   if (!Array.isArray(data) || data.length < 5 || data.length > 200) return null
   let date = ''
-  const rates: Record<string, number> = { EUR: 1 }
+  // Some Frankfurter routes include EUR/EUR = 1. Validate that identity
+  // before filling it in for endpoints that omit it.
+  const rates: Record<string, number> = {}
   for (const row of data) {
     if (
       !record(row) ||
@@ -42,6 +44,7 @@ export function readRates(data: unknown, now = Date.now()): RateTable | null {
       !Number.isFinite(row.rate) ||
       row.rate <= 0 ||
       row.rate > 1e8 ||
+      (row.quote === 'EUR' && row.rate !== 1) ||
       Object.hasOwn(rates, row.quote)
     )
       return null
@@ -52,11 +55,12 @@ export function readRates(data: unknown, now = Date.now()): RateTable | null {
   const time = Date.parse(date)
   if (
     !Number.isFinite(time) ||
-    time > now + 86400000 ||
+    time > now ||
     new Date(time).toISOString().slice(0, 10) !== date ||
     !rates.USD
   )
     return null
+  rates.EUR = 1
   return { date, base: 'EUR', rates }
 }
 export function previewUrl(provider: Provider, q: string, locale: Locale) {
