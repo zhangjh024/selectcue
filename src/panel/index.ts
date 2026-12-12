@@ -25,7 +25,7 @@ import {
   formatLabels,
   type Label,
 } from '../ui/dom.ts'
-import { app, view, notice, fatal, copy, brand } from '../ui/page.ts'
+import { app, view, notice, fatal, copy, brand, dialog } from '../ui/page.ts'
 import { loadSettings, loadClips, restoreClips, deleteClips, openCard } from '../core/storage.ts'
 import { combine, compact, formatClip, formats, type Format, type Clip } from '../core/text.ts'
 import { language, parseSettings } from '../core/settings.ts'
@@ -51,6 +51,8 @@ async function main() {
   let clips: Clip[] = []
   let visible: Clip[] = []
   let marked = new Set<string>()
+  let recentlyRemoved: Clip[] = []
+  let forgetTimer = 0
   let batch: Format = 'markdown'
   let type = 'md'
   let revision = 0
@@ -132,7 +134,29 @@ async function main() {
     )
     const clear = button(
       t('Delete selected', '删除选中片段'),
-      () => void remove([...marked]),
+      () => {
+        const ids = [...marked]
+        if (ids.length < 2) return void remove(ids)
+        const confirm = button(
+          t('Remove', '移除') + ' · ' + ids.length,
+          () => {
+            d.close()
+            void remove(ids)
+          },
+          Trash2,
+          'danger soft',
+        )
+        const d = dialog(
+          t('Remove selected clips?', '移除所选片段？'),
+          t,
+          el(
+            'p',
+            '',
+            t('This removes the selected clips from this device.', '将从本机移除所选的暂存片段。'),
+          ),
+          confirm,
+        )
+      },
       Trash2,
       'square danger',
       true,
@@ -191,16 +215,24 @@ async function main() {
     try {
       const gone = await deleteClips(ids)
       if (!gone.length) return
+      clearTimeout(forgetTimer)
+      recentlyRemoved.push(...gone)
+      forgetTimer = window.setTimeout(() => {
+        recentlyRemoved = []
+      }, 6500)
       const undo = button(t('Undo', '撤销'), async () => {
         undo.disabled = true
+        const batch = recentlyRemoved
+        recentlyRemoved = []
+        clearTimeout(forgetTimer)
         try {
-          await restoreClips(gone)
-          notice(t('Restored', '已恢复'))
+          await restoreClips(batch)
+          if (!recentlyRemoved.length) notice(t('Restored', '已恢复'))
         } catch {
           fail()
         }
       })
-      notice(gone.length + t(' removed', ' 条已移除'), undo)
+      notice(recentlyRemoved.length + t(' removed', ' 条已移除'), undo)
     } catch {
       fail()
     }
@@ -211,7 +243,14 @@ async function main() {
     check.type = 'checkbox'
     check.checked = selected
     check.setAttribute('aria-label', t('Select ', '选择 ') + compact(c.text, 45))
-    const quote = el('p', 'quote', compact(c.text, 340))
+    const first = c.text
+      .slice(0, 340)
+      .split('\n')
+      .slice(0, 6)
+      .join('\n')
+      .replace(/[\ud800-\udbff]$/u, '')
+    const preview = first.length === c.text.length ? first : first + '…'
+    const quote = el('p', 'quote', preview)
     quote.dir = 'auto'
     const top = el('label', 'top', check, quote)
     const node = el('article', 'paper clip' + (selected ? ' chosen' : ''), top)
@@ -221,13 +260,13 @@ async function main() {
       node.classList.toggle('chosen', check.checked)
       refreshControls()
     })
-    if (c.text.replace(/\s+/g, ' ').length > 340) {
+    if (first.length < c.text.length) {
       let expanded = false
       const expand = button(
         t('Show full text', '完整内容'),
         () => {
           expanded = !expanded
-          quote.textContent = expanded ? c.text : compact(c.text, 340)
+          quote.textContent = expanded ? c.text : preview
           expand.textContent = expanded ? t('Show less', '收起') : t('Show full text', '完整内容')
           expand.setAttribute('aria-expanded', String(expanded))
         },
@@ -286,6 +325,8 @@ async function main() {
     visible = clips.filter(
       (c) => !q || [c.text, c.url, c.title].some((s) => s.toLocaleLowerCase().includes(q)),
     )
+    // Never merge, export or remove a selection hidden by the current filter.
+    if (marked.size) marked = new Set(visible.filter((c) => marked.has(c.id)).map((c) => c.id))
     search.hidden = !clips.length
     tools.hidden = !clips.length
     bar.hidden = !clips.length

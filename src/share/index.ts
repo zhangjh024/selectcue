@@ -101,11 +101,13 @@ async function main() {
     t('Save PNG', '保存 PNG'),
     async () => {
       try {
+        if (!flush()) return
+        const filename = 'selectcue-' + state.theme + '-' + (page + 1) + '.png'
         const data = await png(canvas)
         const url = URL.createObjectURL(data)
         const a = el('a')
         a.href = url
-        a.download = 'selectcue-' + state.theme + '-' + (page + 1) + '.png'
+        a.download = filename
         a.click()
         setTimeout(() => URL.revokeObjectURL(url), 30000)
       } catch {
@@ -119,6 +121,7 @@ async function main() {
     t('Copy image', '复制图片'),
     async () => {
       try {
+        if (!flush()) return
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': png(canvas) })])
         notice(t('Image copied', '图片已复制'))
       } catch {
@@ -247,24 +250,38 @@ async function main() {
       : t('Rendered locally. No upload.', '在本机生成，不上传图片。')
     dim.textContent = dimensions[state.size].join(' × ') + ' px'
   }
-  function schedule() {
-    if (frame) return
-    frame = requestAnimationFrame(() => {
-      frame = 0
-      state.text = original.value.trim()
-      state.translation = dualControls.hidden ? '' : translated.value.trim()
-      const empty = !state.text
-      save.disabled = copy.disabled = empty
-      canvas.hidden = empty
-      if (empty) {
-        hint.textContent = t('Enter text to see a preview.', '输入文字后可预览。')
-        pager.hidden = true
-        return
+  // An edit and a click on Export can occur in the same display frame.
+  // Always snapshot the current privacy controls, including the source toggle.
+  function flush(): boolean {
+    if (!frame) return !!layout
+    cancelAnimationFrame(frame)
+    frame = 0
+    state.text = original.value.trim()
+    state.translation = dualControls.hidden ? '' : translated.value.trim()
+    layout = undefined
+    if (state.text) {
+      try {
+        layout = prepare(ctx, state)
+        page = 0
+        renderPage()
+        save.disabled = copy.disabled = canvas.hidden = false
+        return true
+      } catch {
+        layout = undefined
+        hint.textContent = t(
+          'Could not render. Try a shorter excerpt.',
+          '生成失败，请缩短选文重试。',
+        )
       }
-      layout = prepare(ctx, state)
-      page = 0
-      renderPage()
-    })
+    } else hint.textContent = t('Enter text to see a preview.', '输入文字后可预览。')
+    save.disabled = copy.disabled = canvas.hidden = pager.hidden = true
+    // Never retain an old bitmap after the input is cleared.
+    canvas.width = 0
+    dim.textContent = ''
+    return false
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(flush)
   }
   const labels: Record<Template, string> = {
     grove: t('Grove', '松烟'),
