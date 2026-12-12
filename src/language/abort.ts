@@ -1,3 +1,33 @@
+const MINUTE = 60_000
+
+/** Keep an active download alive while bounding stalled and slow requests. */
+export function modelDeadline(download: boolean) {
+  const controller = new AbortController()
+  const expire = () => controller.abort(new DOMException('Local model timed out', 'TimeoutError'))
+  const absolute = setTimeout(expire, download ? 60 * MINUTE : 45_000)
+  let idle = download ? setTimeout(expire, 12 * MINUTE) : undefined
+  let greatest = 0
+  return {
+    signal: controller.signal,
+    progress(fraction: number) {
+      if (
+        idle === undefined ||
+        controller.signal.aborted ||
+        !(fraction > greatest && fraction <= 1)
+      )
+        return
+      greatest = fraction
+      clearTimeout(idle)
+      idle = setTimeout(expire, 12 * MINUTE)
+    },
+    dispose() {
+      clearTimeout(absolute)
+      clearTimeout(idle)
+      idle = undefined
+    },
+  }
+}
+
 /**
  * availability() has no signal parameter. Older implementations can also
  * ignore a signal passed to inference. Settle the UI and detach listeners

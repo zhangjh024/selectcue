@@ -30,8 +30,11 @@ Use `runLanguage(action, text, options)` from an explicit action on a secure pag
 2. Render `text` and `note` using text nodes. A result with `status: 'download'` may already include an extractive result. Offer the model action separately.
 3. Only after the reader confirms, invoke the same action from that click with `allowDownload: true`, the same source and target, and an optional progress callback. Chrome can report a pair as downloadable on each new origin even when the pack is installed. The prompt therefore says a download **may** be needed. Downloads are managed by the browser. No selection is sent to a translation provider during model setup.
 4. A result of `aborted` is obsolete. A `busy`, `error` or `unsupported` result contains a localized explanation. Do not automatically retry through an online provider.
+5. If a confirmed load times out, `retryDownload` offers a manual retry for the same action and language pair. A local excerpt can remain visible beside this option. Retrying may restart the download. A dismissed panel, ordinary request timeout or unsupported pair does not offer this action.
 
-Inputs are bounded to 20,000 UTF-16 units per action and 1,000 for speech. A confirmed model request has a 20-minute deadline. Other model requests have 45 seconds. Cancellation discards obsolete output even if a browser operation ignores its signal. Each created model is destroyed after use, including sessions created after cancellation. An aborted UI request cannot guarantee cancellation of Chrome's shared component download.
+Inputs are bounded to 20,000 UTF-16 units per action and 1,000 for speech. Ordinary model requests have a 45-second deadline. After explicit download approval, the request can continue for up to one hour while Chrome reports progress. Twelve minutes without an increase in the reported fraction ends the request. Repeated or lower progress values leave the timer unchanged. Both timers are cleared on completion or cancellation.
+
+Cancellation discards obsolete output even if a browser operation ignores its signal. Each created model is destroyed after use, including sessions created after cancellation. An aborted UI request cannot guarantee cancellation of Chrome's shared component download.
 
 Translation respects reported input quotas. If a call exceeds a quota, bounded subdivision favors punctuation or spaces and never splits a surrogate pair. A failed chunk invalidates the entire result. Excerpt generation considers at most 240 sentences and ranks recurring content words, reducing near-duplicate sentences and limiting the result to about 720 characters. Model-based explanation and summary request the source language and currently target English, Spanish, French, German and Japanese. The selected text is quoted separately from the explanation instruction. Generated answers can still be wrong and are displayed as text, never executed.
 
@@ -75,6 +78,10 @@ On December 12, 2026, Chrome 159.0.8154.59 on macOS arm64 was exercised using a 
 
 With the unpacked extension installed in muted Chrome, an existing page utterance continued when Listen was clicked. A separate test queued page speech during extension playback. The page utterance started successfully after panel dismissal. An immediate click outside the toolbar right after Listen reproduced a race in two out of five attempts. After the start-event fix, all 25 repeats showed an idle speech queue 330 ms after dismissal. This final check used no competing page speech.
 
+#### Installed extension on a restricted page
+
+The synthetic page also ran with a response header of `Permissions-Policy: translator=(), language-detector=(), summarizer=(), language-model=()`. Before first-run consent, selecting a sentence displayed no toolbar. After consent and a page reload, all four APIs reported `unavailable`. With the page offline, Translate offered a clearly labeled Google Translate link and no download button. Summarize extracted a source sentence. Explain quoted the definition of “tributary” in the selected passage. Looking up “heron” offered a separate DictionaryAPI.dev button. No link was followed. The only URL in the page request log was the original article.
+
 #### Native translation check
 
 A clean profile on this test connection took about 19 minutes from confirmation to the first result. Installation time depends on the browser's component cache and the network. A first automation run hit the test harness's 180-second protocol timeout. A second run with a longer timeout completed. Keep the browser's component updater enabled and allow enough time for [download and initialization](https://developer.chrome.com/docs/ai/inform-users-of-model-download) when repeating this check.
@@ -89,3 +96,23 @@ The test used two button clicks on a synthetic HTTPS origin, one to check the pa
 | Isolated world on the same origin after returning online | The red apple is on the table.            | 红苹果在桌子上。           |
 
 Offline emulation applied to the page. It did not disable network access for the entire machine. The disposable profile was closed after verification. No model files are bundled with SelectCue. Read Chrome's [built-in AI availability and activation requirements](https://developer.chrome.com/docs/ai/get-started) before interpreting results on another device.
+
+#### Download timing in the installed extension
+
+A clean installation with the original fixed 20-minute limit timed out during an active Chrome component download. Its last recorded 10% milestone was 70%. A second attempt with the revised deadline in the same test profile triggered the 12-minute idle limit. Chrome's Components page then showed TranslateKit at version `2025.11.24.0` and its English–Chinese component at `0.0.0.0`. A runtime alone does not establish that a pair is ready. A retry may require a fresh download.
+
+Tests with a simulated clock check that a 28-minute transfer with increasing progress can finish and that the deadline still interrupts stalled and hour-long attempts. They also check cancellation, delayed model creation, timer cleanup, manual retry and the ordinary 45-second path.
+
+#### Installed extension from first use to offline results
+
+Another clean profile completed a full run on Chrome 159.0.8154.59 with the revised deadline. The test switched the welcome page to Simplified Chinese, clicked Agree and enable and selected a sentence by dragging the mouse on a synthetic HTTPS article. The first translation appeared about 156 seconds after approving the language pack.
+
+| Stage                                                       | Selected text                                  | Observed output                                  |
+| ----------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------ |
+| Initial translation                                         | Every morning, we cross a small wooden bridge. | 每天早上，我们都会穿过一座小木桥。               |
+| New selection with page networking emulated offline         | A red canoe floats across the quiet lake.      | 一条红色的独木舟漂浮在宁静的湖面上。             |
+| Reverse pair on the same offline page, confirmed separately | 春天来了，湖边开满了鲜花。                     | Spring is here, and the lake is full of flowers. |
+
+The browser switched the search query between the translation and original text twice and changed engines without submitting a search. On the offline page, Summarize returned a labeled extract without loading a generative model. A local voice started and stopped on dismissal. Switching the extension UI back to English preserved the reverse translation.
+
+The article target recorded one request for the synthetic page and no page errors. Chrome's component downloads happen outside the article target. The output examples show the browser's behavior on this test machine. Translation wording and install times can vary.

@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Download, Search, Volume2 } from 'lucide'
+import { ArrowRight, ArrowUpRight, Download, RefreshCw, Search, Volume2 } from 'lucide'
 import {
   runLanguage,
   suggestedTarget,
@@ -108,15 +108,17 @@ export async function languageAction(
       data.append(body)
     }
     if (result.note) data.append(ui.note(result.note, result.status === 'error'))
-    if (result.status === 'download') {
+    if (result.status === 'download' || result.retryDownload) {
       data.append(
         button(
-          t('Load in Chrome', '允许 Chrome 加载'),
+          result.retryDownload
+            ? t('Retry loading', '重试加载')
+            : t('Load in Chrome', '允许 Chrome 加载'),
           () => {
             if (action === 'translate') ui.targetLanguage = actual
             void languageAction(ui, action, true, true)
           },
-          Download,
+          result.retryDownload ? RefreshCw : Download,
           'btn block',
         ),
       )

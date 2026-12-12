@@ -1,3 +1,4 @@
+import { modelDeadline } from './abort.ts'
 import { detectLanguage, modelLanguage, resolveLanguage } from './detect.ts'
 import { extractDefinition, extractSummary } from './extract.ts'
 import { glossaryEntry, glossaryTranslation, matchingTerms, type GlossaryTerm } from './glossary.ts'
@@ -140,9 +141,18 @@ export async function runLanguage(
     if (match?.language === source) return localDefinition(match.term, source, options)
     if (action === 'define') return fail('unsupported', unavailable(options, action))
   }
-  const deadline = AbortSignal.timeout(options.allowDownload ? 20 * 60_000 : 45_000)
-  const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline
-  const nativeOptions = { ...options, signal }
+  const deadline = modelDeadline(options.allowDownload === true)
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, deadline.signal])
+    : deadline.signal
+  const nativeOptions = {
+    ...options,
+    signal,
+    onProgress(fraction: number) {
+      deadline.progress(fraction)
+      options.onProgress?.(fraction)
+    },
+  }
   try {
     if (!explicit && !match) {
       source = await resolveLanguage(text, source, signal)
@@ -190,13 +200,26 @@ export async function runLanguage(
       kind === 'gesture' ||
       (name === 'NotAllowedError' && !options.allowDownload)
     const quota = kind === 'quota' || name === 'QuotaExceededError'
+    const timedOut = name === 'TimeoutError' || deadline.signal.aborted
+    const retryDownload = timedOut && options.allowDownload === true
     const unsupported =
       kind === 'unsupported' ||
       name === 'NotSupportedError' ||
       name === 'SecurityError' ||
       name === 'NotAllowedError'
     let note = unavailable(options, action)
-    if (download) {
+    if (retryDownload) {
+      note =
+        action === 'translate'
+          ? t(
+              'Chrome timed out loading the language pack. A retry may restart the download.',
+              'Chrome 加载语言包超时。重试时可能需要重新下载。',
+            )
+          : t(
+              'Chrome timed out loading the model. Retrying may download several GB.',
+              'Chrome 加载本地模型超时。重试可能需要重新下载数 GB。',
+            )
+    } else if (download) {
       note =
         action === 'translate'
           ? t(
@@ -212,7 +235,7 @@ export async function runLanguage(
         'The selection exceeds the local model limit. Try a shorter passage.',
         '选区超出本地模型限制，请缩短选区。',
       )
-    else if (name === 'TimeoutError' || deadline.aborted)
+    else if (timedOut)
       note = t('The local model timed out. Try again.', '本地模型响应超时，请重试。')
     else if (!unsupported)
       note = t(
@@ -226,20 +249,26 @@ export async function runLanguage(
           ? extractDefinition(text)
           : ''
     const terms = action === 'explain' && (!excerpt || excerpt === text) ? matchingTerms(text) : []
+    let result: LanguageResult
     if (excerpt || terms.length) {
       const label = terms.length
         ? t('Terms in your selection · built-in glossary.', '选区内的术语 · 来自内置术语表。')
         : t('Excerpt from your selection.', '从选区提取的原句。')
-      return {
+      result = {
         status: download ? 'download' : 'ok',
         provider: terms.length ? 'dictionary' : 'extractive',
         source,
         text: terms.length
           ? terms.map((term) => localDefinition(term, source, options).text).join('\n\n')
           : excerpt,
-        note: download ? label + ' ' + note : label,
+        note: download || retryDownload ? label + ' ' + note : label,
       }
+    } else {
+      result = fail(download ? 'download' : unsupported || quota ? 'unsupported' : 'error', note)
     }
-    return fail(download ? 'download' : unsupported || quota ? 'unsupported' : 'error', note)
+    if (retryDownload) result.retryDownload = true
+    return result
+  } finally {
+    deadline.dispose()
   }
 }

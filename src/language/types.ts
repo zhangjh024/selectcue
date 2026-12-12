@@ -7,7 +7,7 @@ export interface LanguageOptions {
   target?: string
   /** Optional pre-fetched list from chrome.i18n.getAcceptLanguages(). */
   preferredLanguages?: readonly string[]
-  /** Set only on an explicit, user-activated retry after status "download". */
+  /** Set only on a user click after status "download" or an offered retry. */
   allowDownload?: boolean
   signal?: AbortSignal
   onProgress?: (fraction: number) => void
@@ -23,6 +23,8 @@ export interface LanguageResult {
   /** Plain text only. For "download", this can already contain an offline excerpt. */
   text: string
   note?: string
+  /** A confirmed model load timed out. Offer a button, never an automatic retry. */
+  retryDownload?: boolean
   source: string
   target?: string
 }
