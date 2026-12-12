@@ -2,7 +2,7 @@
 
 **Select anything, do anything.** A free, open-source text selection assistant for desktop Chrome.
 
-[简体中文](README.zh-CN.md) · [Download the extension](https://github.com/zhangjh024/selectcue/releases/latest) · [Try it](#try-it) · [Privacy](PRIVACY.md) · [Roadmap](ROADMAP.md)
+[简体中文](README.zh-CN.md) · [Website](https://zhangjh024.github.io/selectcue/) · [Download the extension](https://github.com/zhangjh024/selectcue/releases/latest) · [Try it](#try-it) · [Privacy](PRIVACY.md) · [Roadmap](ROADMAP.md)
 
 Select a word, a measurement or a paragraph. A small toolbar offers three to five actions based on the selection. Translate a term, follow a citation or keep a quote with its source, then continue reading.
 
@@ -30,7 +30,7 @@ Select just the bold text in any line below. The first three examples are also o
 - Read **RFC 9110** to check the original HTTP semantics specification. Choose **Sources** to see the destination.
 - **A single line about where to begin tomorrow gives an unfinished thought a place to rest.** Save this quote. Save another from a different page, open **Clips**, choose **Oldest first**, select both and export them together. Check the count on **Export selected**.
 
-For more examples, try the [conversion guide](docs/design/conversions.md). Some actions appear under **More**. Click the arrow beside **Copy** to change format.
+Try the [interactive reading guide](https://zhangjh024.github.io/selectcue/guide/) or the [conversion guide](docs/design/conversions.md). Some actions appear under **More**. Click the arrow beside **Copy** to change format.
 
 ## What you can do
 
@@ -81,6 +81,7 @@ Load `dist/` unpacked in Chrome and open the loopback address printed by the dem
 ```sh
 npm run test:chrome
 npm run test:navigation
+npm run test:resilience
 npm run test:vault
 npm run zip
 ```

@@ -2,7 +2,7 @@
 
 **Select anything, do anything.** 一款面向桌面 Chrome 的免费开源划词助手。
 
-[English](README.md) · [下载扩展](https://github.com/zhangjh024/selectcue/releases/latest) · [隐私说明](PRIVACY.zh-CN.md) · [竞品调研](docs/research/competition.zh-CN.md) · [开发计划](ROADMAP.md)
+[English](README.md) · [中文主页](https://zhangjh024.github.io/selectcue/zh/) · [下载扩展](https://github.com/zhangjh024/selectcue/releases/latest) · [隐私说明](PRIVACY.zh-CN.md) · [竞品调研](docs/research/competition.zh-CN.md) · [开发计划](ROADMAP.md)
 
 在读外文文章时选中一个词，查完意思，可以直接搜译文。看到一条数据，划选就能换算。碰上值得引用的段落，把出处一起带走。工具栏根据选文推荐操作，首行只显示三至五项操作。
 
@@ -23,7 +23,7 @@
 
 ## 试着划选
 
-可以直接选中以下加粗内容。前三个例子也在欢迎页里，按 Tab 选中对应按钮，再按回车或空格即可试用。暂时看不到某项操作时，点工具栏右侧的“更多”。
+可以直接选中以下加粗内容，也可以打开[划词练习指南](https://zhangjh024.github.io/selectcue/zh/guide/)。前三个例子也在欢迎页里，按 Tab 选中对应按钮，再按回车或空格即可试用。暂时看不到某项操作时，点工具栏右侧的“更多”。
 
 - 切换任务后，**attention residue** 会影响下一项工作。选择“翻译”，将目标语言设为中文，可以从内置术语表直接看到译文。接着点“搜索译文”，也能切回原文。
 - 沿着山脊走了 **12.5 miles**，点“换算”查看 20.1168 公里。

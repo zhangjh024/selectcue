@@ -46,6 +46,11 @@ try {
   assert.equal(await p.$$eval('.gallery img', (imgs) => imgs.length), 10)
   assert.match(await p.$eval('h1', (el) => el.innerText), /SelectCue/)
   assert.equal(await p.$$eval('[data-copy]', (nodes) => nodes.length), 14)
+  assert.deepEqual(await p.$$eval('#privacy textarea', (nodes) => nodes.map((n) => n.value)), [
+    'https://zhangjh024.github.io/selectcue/',
+    'https://github.com/zhangjh024/selectcue/issues',
+    'https://zhangjh024.github.io/selectcue/privacy/',
+  ])
   await p.screenshot({ path: 'artifacts/qa/store-kit.png' })
   await p.click('[data-target="zh_CN"]')
   await p.click('[data-lang="zh_CN"] button')

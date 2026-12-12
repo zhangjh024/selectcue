@@ -84,10 +84,11 @@ for (const [locale, code, label] of [
     `<div data-lang="${locale}" ${locale === 'en' ? '' : 'hidden'}>${field(label + ' · 名称', name.message)}${field('简短说明', description.message, 2)}${field('详细介绍', listing, 8)}<div class="gallery">${thumbs.join('')}</div></div>`,
   )
 }
+const website = 'https://zhangjh024.github.io/selectcue/'
 const urls = [
-  ['项目主页', root],
+  ['项目主页', website],
   ['问题反馈', root + '/issues'],
-  ['隐私政策', root + '/blob/main/PRIVACY.md'],
+  ['隐私政策', website + 'privacy/'],
 ]
 for (const [, link] of urls) assert.ok(sheet.includes(link))
 const values = {
@@ -117,7 +118,7 @@ for (const page of [
   'docs/release/reviewer.md',
 ]) {
   const content = (await text(page)).replace(
-    /\]\(((?:src|public|scripts)\/[^)]+)\)/g,
+    /\]\(((?:src|public|scripts|site)\/[^)]+)\)/g,
     '](' + root + '/blob/main/$1)',
   )
   addText(page, content)

@@ -2,7 +2,7 @@
 
 Release worksheet for **0.1.0** · Updated 2026-12-12 · **Draft**
 
-The publisher still needs to verify the release ZIP, public links, account details and privacy declarations. No submission or approval is recorded here.
+The extension is distributed through GitHub. Before any Web Store submission, confirm the current release ZIP, links, account details and privacy declarations. No Web Store upload, submission or approval is recorded here.
 
 ## Offline handoff
 
@@ -127,14 +127,14 @@ The [capture script](scripts/screenshots.mjs) uses original practice articles an
 
 ## Public links and reviewer access
 
-Use these public destinations. Check every link in a signed-out browser, including the links in Settings. Do not enter GitHub as a verified publisher domain. The [official URL selector](https://developer.chrome.com/docs/webstore/cws-dashboard-listing) is for verified sites.
+Use these destinations after verifying the deployment. The site is built from [reviewable source](site/README.md). Its privacy pages use the same text as the extension links and add a note on GitHub Pages hosting. Check every link in a signed-out browser, including the links in Settings. Do not enter GitHub as a verified publisher domain. The [official URL selector](https://developer.chrome.com/docs/webstore/cws-dashboard-listing) is for verified sites.
 
-| Field           | Destination                                                                                                |
-| --------------- | ---------------------------------------------------------------------------------------------------------- |
-| Homepage        | [SelectCue repository](https://github.com/zhangjh024/selectcue)                                            |
-| Support         | [GitHub Issues](https://github.com/zhangjh024/selectcue/issues)                                            |
-| Privacy policy  | [PRIVACY.md on main](https://github.com/zhangjh024/selectcue/blob/main/PRIVACY.md)                         |
-| Reviewer sample | [Public reading sample](https://github.com/zhangjh024/selectcue/blob/main/docs/release/reviewer.md#sample) |
+| Field           | Destination                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Homepage        | [SelectCue](https://zhangjh024.github.io/selectcue/) · [简体中文](https://zhangjh024.github.io/selectcue/zh/)               |
+| Support         | [GitHub Issues](https://github.com/zhangjh024/selectcue/issues)                                                             |
+| Privacy policy  | [Privacy](https://zhangjh024.github.io/selectcue/privacy/) · [隐私说明](https://zhangjh024.github.io/selectcue/zh/privacy/) |
+| Reviewer sample | [Public reading sample](https://github.com/zhangjh024/selectcue/blob/main/docs/release/reviewer.md#sample)                  |
 
 The [welcome screen](src/welcome/index.ts) links to [Try it](https://github.com/zhangjh024/selectcue#try-it). Confirm the README contains that section and its sample text.
 

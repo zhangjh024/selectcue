@@ -18,6 +18,8 @@ Keep this checklist and [progress log](PROGRESS.md) current. Check only verified
 - [x] Review selection boundaries and cross-window state independently. Run automated accessibility checks.
 - [x] Audit privacy and packaging and resolve remaining release blockers.
 - [x] Prepare English and Chinese onboarding, contributor docs, privacy statement, listing and screenshots.
+- [x] Build a static English and Chinese site with selection exercises, privacy links and browser tests.
+- [ ] Publish the reviewed site at the project path on GitHub Pages and recheck it without signing in.
 - [ ] Validate a reproducible store-ready ZIP from a clean checkout.
 - [ ] Publish the verified code and tagged release to GitHub.
 - [ ] Verify public links, release downloads and the store preparation checklist.
