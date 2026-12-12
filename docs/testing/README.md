@@ -74,13 +74,15 @@ A signed-out Chrome 159 run of the [site script](../../tests/e2e/web.mjs) checke
 
 For the international set, run `node tests/e2e/web.mjs --languages`. It uses local-script selections on 11 additional public documents from Wikipedia, MDN and React, including Arabic, Hebrew, Persian, Hindi, Thai, Japanese, Korean and four Latin-script languages. This tests selection fidelity and placement. It does not grade translation quality or claim that every Chrome profile has a suitable voice.
 
-In one run the test took 94–103 ms from confirming the page selection to obtaining a DevTools handle for the toolbar, including the intentional 80 ms delay. Page load, frame rate and network latency vary. This small sample does not predict performance on another device. Public pages can change. Review failures individually and keep captures out of Git.
+On the release candidate all 22 accessible public pages passed. Their checks took 93–108 ms from confirming the page selection to obtaining a DevTools handle for the toolbar, including the intentional 80 ms delay. Page load, frame rate and network latency vary. This small sample does not predict performance on another device. Public pages can change. Review failures individually and keep captures out of Git.
 
 ### Online features and device capabilities
 
 - Explicit requests to Frankfurter, DictionaryAPI.dev, English Wikipedia and Crossref returned usable results in signed-out Chrome 159. A separate local response test checked that passive selection, opening search controls and toggling site scope did not issue those lookups.
 - In a clean Chrome profile, the first English-to-Chinese sentence went through approval and a browser-managed download. A different sentence translated after setting the article target offline. Chinese-to-English translation also worked. Only the article target was offline. Chrome's component updater is a separate process.
 - Tried disabled language APIs, an interrupted download, a busy speech queue and repeated early dismissals. Summary fallback used the original sentences. The test checked voice start and stop with muted audio, without evaluating speech quality. Browser timeouts and the manual retry condition have simulated-clock coverage. See the [language test notes](../design/language.md).
+
+- In a separate disposable profile, a real, approved Chrome model download completed. The release build produced generated answers for eight of ten English requests and quoted the original for two. This counts display outcomes, not accuracy. We verified switching back to the source, keeping Copy in view, local translation and the model status fields in both interface languages. A separate test checks keyboard focus and copy behavior with a controlled response.
 
 ### Before publishing a change
 

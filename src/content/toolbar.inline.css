@@ -369,6 +369,22 @@ textarea:focus-visible {
   overscroll-behavior: contain;
   user-select: text;
 }
+.panel:has(> .checked-answer),
+.checked-answer {
+  display: flex;
+  flex-direction: column;
+}
+.panel:has(> .checked-answer) > .header,
+.checked-answer > :not(.prose) {
+  flex: none;
+}
+.checked-answer {
+  min-height: 0;
+}
+.checked-answer .prose {
+  min-height: 2.25em;
+  overscroll-behavior: auto;
+}
 .heading {
   font-size: 15px;
   font-weight: 600;

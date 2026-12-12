@@ -68,11 +68,69 @@ export async function run({ home, page, bar, act, dismiss, uiText, log }) {
   await uiText(second, '.panel', /Generated on this device/)
   assert.match((await second.inspect('.panel')).text, /A simulated response/)
   assert.equal(await second.inspect('.panel .preview'), null)
+  // This extension-owned test page only records a synthetic value in memory.
+  await p.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (value) => {
+          globalThis.testValue = value
+        },
+      },
+    })
+  })
+  await second.focus('.compare')
+  await p.keyboard.press('Enter')
+  await uiText(second, '.checked-answer .note', /Original selection/)
+  assert.equal((await second.inspect('.checked-answer .prose')).text, passage)
+  await second.click('.checked-answer .footer button:last-child')
+  await p.waitForFunction((s) => globalThis.testValue === s, {}, passage)
+  await second.click('.compare')
+  await uiText(second, '.checked-answer .note', /Generated on/)
+  assert.equal((await second.inspect('.checked-answer .prose')).text, 'A simulated response.')
+  await second.click('.checked-answer .footer button:last-child')
+  await p.waitForFunction(() => globalThis.testValue === 'A simulated response.')
+  log('Keyboard and pointer source checks copy the visible text without another model request')
   assert.deepEqual(await p.evaluate(() => calls), { create: 2, destroyed: 2 })
   await dismiss(p, second)
   log(
     'Simulated setup keeps a copyable excerpt, rejects stale results and releases both model sessions',
   )
+  await p.evaluate(() => {
+    Object.defineProperty(globalThis, 'Summarizer', {
+      configurable: true,
+      value: {
+        availability: async () => 'available',
+        async create() {
+          return {
+            summarize: () =>
+              new Promise((resolve) => {
+                globalThis.completeSummary = resolve
+              }),
+            destroy() {},
+          }
+        },
+      },
+    })
+  })
+  const cold = await bar(p, '#passage', passage)
+  await act(cold, 'summarize')
+  await uiText(cold, '.preview .note', /Excerpt from your selection/)
+  await uiText(cold, '.preview button', /Copy/)
+  assert.ok(passage.includes((await cold.inspect('.preview .prose')).text))
+  await p.waitForFunction(() => typeof globalThis.completeSummary === 'function', { timeout: 5000 })
+  await p.evaluate(() => globalThis.completeSummary('The lake receives water from 9 rivers.'))
+  await uiText(cold, '.panel', /number/)
+  assert.equal(await cold.inspect('.preview'), null)
+  const shown = await cold.inspect('.panel')
+  assert.doesNotMatch(shown.text, /9 rivers|Generated on this device/)
+  assert.ok(passage.includes((await cold.inspect('.panel .prose')).text))
+  await shot(p, 'model-checked-excerpt')
+  await dismiss(p, cold)
+  log(
+    'An installed model leaves excerpts available during startup. A new numeral restores the source excerpt',
+  )
+
   await p.evaluate(() =>
     Object.defineProperty(globalThis, 'Translator', {
       configurable: true,

@@ -1,6 +1,16 @@
-import { ArrowRight, ArrowUpRight, Download, RefreshCw, Search, Volume2 } from 'lucide'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpenText,
+  Copy,
+  Download,
+  RefreshCw,
+  Search,
+  Volume2,
+} from 'lucide'
 import {
   runLanguage,
+  extractSummary,
   suggestedTarget,
   dictionaryUrl,
   type LanguageAction,
@@ -18,6 +28,50 @@ function wording(value: string) {
   const body = el('div', value.length <= 26 ? 'em' : 'prose', value)
   body.dir = 'auto'
   return body
+}
+
+// Keep the original one click away. The copy action always follows the
+// visible version and switching never prompts the model a second time.
+function showAnswer(ui: Surface, data: HTMLElement, result: LanguageResult) {
+  const t = ui.tr
+  const generated =
+    result.status === 'ok' &&
+    (result.provider === 'summarizer' || result.provider === 'language-model')
+  if (!generated || !result.text) {
+    if (result.text) data.append(wording(result.text))
+    if (result.note) data.append(ui.note(result.note, result.status === 'error'))
+    return { compare: null, copy: result.text && ui.copyButton(result.text) }
+  }
+  data.className = 'checked-answer'
+  let original = false
+  const words = el('div', 'prose', result.text)
+  words.dir = 'auto'
+  const note = ui.note(result.note || '')
+  note.setAttribute('aria-live', 'polite')
+  data.append(words, note)
+  const originalLabel = t('Show original', '查看原文')
+  const compare = button(
+    originalLabel,
+    () => {
+      original = !original
+      words.textContent = original ? ui.excerpt.text : result.text
+      words.scrollTop = 0
+      note.textContent = original ? t('Original selection.', '选中的原文。') : result.note || ''
+      compare.querySelector('span')!.textContent = original
+        ? t('Show result', '查看结果')
+        : originalLabel
+      ui.schedule()
+    },
+    BookOpenText,
+    'olive compare',
+  )
+  const copy = button(
+    t('Copy', '复制'),
+    () => void ui.copy(original ? ui.excerpt.text : result.text),
+    Copy,
+    'quiet',
+  )
+  return { compare, copy }
 }
 
 export async function languageAction(
@@ -52,7 +106,13 @@ export async function languageAction(
   waiting.setAttribute('role', 'status')
   const fallback =
     download && action === 'translate' && translateURL(text, target, ui.manualSource || undefined)
-  // Keep the offline result usable during a potentially long first setup.
+  // A cached model can also take several seconds to start after a restart.
+  // Offer real sentences immediately while the model works.
+  if (!preview && action === 'summarize')
+    preview = {
+      text: extractSummary(text),
+      offlineLabel: t('Excerpt from your selection.', '从选区提取的原句。'),
+    }
   const excerpt =
     preview?.text && preview.offlineLabel
       ? el(
@@ -125,8 +185,7 @@ export async function languageAction(
       })
       navigation = el('div', 'langs', from, icon(ArrowRight), to)
     }
-    if (result.text) data.append(wording(result.text))
-    if (result.note) data.append(ui.note(result.note, result.status === 'error'))
+    const { compare, copy } = showAnswer(ui, data, result)
     if (result.status === 'download' || result.retryDownload) {
       data.append(
         button(
@@ -163,10 +222,10 @@ export async function languageAction(
               Search,
               'olive',
             ),
-            ui.copyButton(result.text),
+            copy,
           ),
         )
-      else if (result.text) data.append(ui.footer(ui.copyButton(result.text)))
+      else if (copy) data.append(ui.footer(copy))
     } else if (action === 'define' || action === 'explain') {
       const canDefine = !!dictionaryUrl(text)
       if (canDefine)
@@ -191,12 +250,13 @@ export async function languageAction(
         ui.footer(
           text.length <= 1000 &&
             button(t('Listen', '发音'), () => void languageAction(ui, 'speak'), Volume2, 'quiet'),
-          result.text && ui.copyButton(result.text),
+          compare,
+          copy,
         ),
       )
     } else if (action === 'speak') {
       data.append(button(t('Close', '关闭'), () => ui.collapse(), undefined, 'quiet block'))
-    } else if (result.text) data.append(ui.footer(ui.copyButton(result.text)))
+    } else if (copy) data.append(ui.footer(compare, copy))
     ui.draw(header, navigation, data)
   } catch {
     if (!signal.aborted)

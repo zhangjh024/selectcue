@@ -44,6 +44,14 @@ Cancellation discards obsolete output even if a browser operation ignores its si
 
 Translation respects reported input quotas. If a call exceeds a quota, bounded subdivision favors punctuation or spaces and never splits a surrogate pair. A failed chunk invalidates the entire result. Excerpt generation considers at most 240 sentences and ranks recurring content words, reducing near-duplicate sentences and limiting the result to about 720 characters. Model-based explanation and summary request the source language and currently target English, Spanish, French, German and Japanese. The selected text is quoted separately from the explanation instruction. Generated answers can still be wrong and are displayed as text, never executed.
 
+## Checking generated answers
+
+While the model starts, Summarize shows a labeled, copyable sentence extract when available. Selections of up to 720 UTF-16 units request a short overview. Longer selections request key points. A summary longer than 90% of the input after folding whitespace is set aside. An explanation can be longer than the original.
+
+For both actions, the [answer check](../../src/language/answer.ts) looks for digit sequences in the output, including adjacent signs, percentages and separators. A token absent from the selected text hides the generated answer. The panel states why and gives a verbatim extract if one is available. This conservative filter can reject a valid reformatting. It does not understand quantities written in words, reversed meanings, changed units or other factual errors.
+
+Choose **Show original** on a generated answer to read the actual selection, then **Show result** to return. Only the visible version is copied. Neither switch calls the model. Verify claims before using them.
+
 ## Speech ownership
 
 Speech begins only when the page is neither speaking, paused nor waiting, and only with a matching voice reporting `localService === true`. The module waits briefly for `voiceschanged` on systems that populate the voice list asynchronously. A successful result indicates that the voice started. The caller can abort the action or call `stopSpeaking()`.
@@ -74,7 +82,7 @@ For a manual check, use a disposable Chrome profile and a secure article page.
 On December 12, 2026, Chrome 159.0.8154.59 on macOS arm64 was exercised using a temporary profile and a synthetic HTTPS page. The browser ran a bundled copy of this module. These observations concern the module, separate from end-to-end tests of the unpacked extension.
 
 - Both page and isolated-world probes exposed the Translator API. English to Chinese, English to Traditional Chinese and German to French initially reported `downloadable`.
-- The fresh profile reported LanguageDetector, Summarizer and LanguageModel unavailable. English and Chinese passages returned labeled, source-verifiable extracts. An English definition was picked from the selected paragraph. Native generative output requires verification on a profile with a usable model.
+- The fresh profile reported LanguageDetector, Summarizer and LanguageModel unavailable. English and Chinese passages returned labeled, source-verifiable extracts. An English definition was picked from the selected paragraph. The installed-extension checks below used another profile with a usable model.
 - In muted Chrome, an English local voice produced the start event, the browser reported speech in progress with an empty queue, and the owner stop function succeeded. The check covers the speech lifecycle. Audio quality was not assessed.
 - Independent HTTPS requests to the public English endpoint for `example`, `attention` and `hello` returned entries that passed source and license checks. All three attributed English Wiktionary and CC BY-SA 3.0.
 - The browser produced the glossary equivalents of `open source` in Spanish and Simplified Chinese. A separate isolated-world invocation translated `注意力残留` into English via the local glossary. An unfamiliar passage returned the confirmation state before any model setup.
@@ -122,3 +130,11 @@ Another clean profile completed a full run on Chrome 159.0.8154.59 with the revi
 The browser switched the search query between the translation and original text twice and changed engines without submitting a search. On the offline page, Summarize returned a labeled extract without loading a generative model. A local voice started and stopped on dismissal. Switching the extension UI back to English preserved the reverse translation.
 
 The article target recorded one request for the synthetic page and no page errors. Chrome's component downloads happen outside the article target. The output examples show the browser's behavior on this test machine. Translation wording and install times can vary.
+
+#### On-device summary and explanation
+
+A separate, explicitly approved Chrome model setup on the same Mac took about 59 minutes 35 seconds from request to first answer. The browser's model directory occupied about 4 GB. These are observations from one profile. They are separate from the extension size. The same profile then showed a ready translation pair and English summary and explanation in both interface languages.
+
+The release build was loaded in that test profile. Ten English requests on an intercepted HTTPS article exercised Chrome's actual Summarizer and LanguageModel. The first response after restart took about 28 seconds. The other nine took roughly 2–5 seconds each. A copyable extract appeared during startup. Eight requests displayed generated text. One response included an unmatched number and one summary was too long. Both fell back to original sentences. The last three requests also worked with the article target offline.
+
+In one example the generated text reported a planned experiment as completed. Matching numbers alone cannot make an answer reliable. The check switched all eight generated results to the complete source and back and measured the position of both footer controls. The article target recorded only the synthetic document request. A separate pass retried forward and reverse translation, switched between the translated and original search query, started and dismissed local speech, and ran a summary with the Chinese interface. No sound quality or language accuracy score is implied.

@@ -331,3 +331,65 @@ test('cancellation releases a session even if inference ignores its signal', asy
   await new Promise((r) => setImmediate(r))
   assert.equal(destroyed, 1)
 })
+
+test('summary chooses a single sentence for short input and spaced bullets for long articles', async (t) => {
+  const types: string[] = []
+  override(t, 'Summarizer', {
+    availability: async () => 'available',
+    create: async ({ type }: { type: string }) => ({
+      async summarize() {
+        types.push(type)
+        return type === 'tldr'
+          ? 'The route follows the stream.'
+          : '* Follow the stream.\n* Check the map.'
+      },
+      destroy() {},
+    }),
+  })
+  const short =
+    'We walked down a trail through the woods. The trail follows a stream. We carried a map.'
+  const result = await runLanguage('summarize', short, options)
+  assert.equal(result.text, 'The route follows the stream.')
+  const long = await runLanguage('summarize', (short + ' ').repeat(10), options)
+  assert.equal(long.text, '• Follow the stream.\n• Check the map.')
+  assert.deepEqual(types, ['tldr', 'key-points'])
+})
+
+test('model-only numbers never reach a summary or explanation, including on a retry', async (t) => {
+  const original =
+    'The library opens at 8 a.m. on weekdays. It opens at 10 a.m. on Saturday. It stays closed on Sundays.'
+  const fabricated = 'The library closes at 5 p.m.'
+  const factory = {
+    availability: async () => 'available',
+    create: async () => ({
+      summarize: async () => fabricated,
+      prompt: async () => fabricated,
+      destroy() {},
+    }),
+  }
+  override(t, 'Summarizer', factory)
+  override(t, 'LanguageModel', factory)
+  for (const action of ['summarize', 'explain'] as const) {
+    const result = await runLanguage(action, original, { ...options, allowDownload: true })
+    assert.equal(result.provider, 'extractive')
+    assert.ok(result.text && original.includes(result.text))
+    assert.match(result.note ?? '', /数字/)
+    assert.doesNotMatch(JSON.stringify(result), /5 p\.m\./)
+  }
+  const missing = await runLanguage('explain', 'A new opening time', { ...options, locale: 'en' })
+  assert.equal(missing.status, 'unsupported')
+  assert.equal(missing.text, '')
+  assert.match(missing.note ?? '', /number/)
+})
+
+test('a summary at least as long as the passage becomes a labeled original excerpt', async (t) => {
+  const original = 'We walked across the stream to the old house. We found the house empty.'
+  override(t, 'Summarizer', {
+    availability: async () => 'available',
+    create: async () => ({ summarize: async () => original + ' More words.', destroy() {} }),
+  })
+  const result = await runLanguage('summarize', original, { ...options, locale: 'en' })
+  assert.equal(result.provider, 'extractive')
+  assert.ok(result.text && original.includes(result.text) && result.text.length < original.length)
+  assert.match(result.note ?? '', /Excerpt.+original length/)
+})

@@ -1,3 +1,4 @@
+import { checkAnswer } from './answer.ts'
 import { modelDeadline } from './abort.ts'
 import { detectLanguage, modelLanguage, resolveLanguage } from './detect.ts'
 import { extractDefinition, extractSummary } from './extract.ts'
@@ -190,8 +191,32 @@ export async function runLanguage(
       action === 'summarize'
         ? await summarize(text, source, nativeOptions)
         : await explain(text, source, source, nativeOptions)
+    const issue = checkAnswer(action, text, output)
+    if (issue) {
+      const note =
+        issue === 'number'
+          ? t(
+              'The generated result was hidden because a number did not match the selection.',
+              '未能在选文中匹配模型所用的数字，已隐藏生成结果。',
+            )
+          : t(
+              'The generated summary was too close to the original length or longer.',
+              '模型生成的摘要不够简短，已隐藏生成结果。',
+            )
+      const quote = (action === 'explain' && extractDefinition(text)) || extractSummary(text)
+      if (!quote || quote === text) return fail('unsupported', note)
+      const label = t('Excerpt from your selection.', '从选区提取的原句。')
+      return {
+        status: 'ok',
+        provider: 'extractive',
+        source,
+        text: quote,
+        offlineLabel: label,
+        note: label + ' ' + note,
+      }
+    }
     return success(
-      output,
+      action === 'summarize' ? output.replace(/^[*] /gm, '• ') : output,
       t(
         'Generated on this device. Verify details against the source.',
         '由设备端模型生成，请对照原文核实。',

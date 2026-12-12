@@ -63,7 +63,7 @@ No account, API key, ads or analytics. A selection alone makes no external reque
 
 - Clips and settings use AES-GCM encryption. The key is held in the same Chrome profile. Check source links before sharing. Exported files and clipboard contents are outside this protection.
 - Choosing an online search, preview, dictionary lookup or web translation sends that query to the named service. Exchange-rate refresh downloads a fixed table without your selection. [Read the full privacy notice and Limited Use statement](PRIVACY.md).
-- Chrome 120+ is the target. Browser models and voices depend on device, language and page. Chrome can download components with permission. Without the relevant language pack, only supported glossary terms translate locally. Explanations and summaries can be limited to excerpts. Check important results against the source.
+- Chrome 120+ is the target. Browser models and voices depend on device, language and page. Chrome can download components with permission. Without the relevant language pack, only supported glossary terms translate locally. Explanations and summaries may use verbatim excerpts. Generated answers can be wrong. Choose **Show original** to check them.
 - Incognito, browser-internal pages, the Web Store and normal editing fields are excluded. Chrome's built-in PDF viewer, canvas text and closed page shadow roots are outside the supported selection model.
 
 ## Build from source
@@ -79,11 +79,7 @@ npm run demo
 Load `dist/` unpacked in Chrome and open the loopback address printed by the demo. The three practice articles and their artwork are included in this repository.
 
 ```sh
-npm run test:chrome
-npm run test:navigation
-npm run test:resilience
-npm run test:vault
-npm run zip
+npm run verify
 ```
 
 The release ZIP and SHA-256 file appear in `artifacts/`. [Testing notes](docs/testing/README.md) explain browser profiles, optional live checks, clipboard handling and known limitations.
