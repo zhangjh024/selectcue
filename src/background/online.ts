@@ -14,10 +14,13 @@ async function json(url: string, headers?: HeadersInit): Promise<unknown> {
     cache: 'no-store',
     headers,
   })
-  if (res.status === 429) throw new CueError('limit')
-  if (res.status === 404) return null
-  if (!res.ok || !res.body || !res.headers.get('content-type')?.includes('application/json'))
+  const media = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
+  if (!res.ok || !res.body || media !== 'application/json') {
+    await res.body?.cancel().catch(() => {})
+    if (res.status === 429) throw new CueError('limit')
+    if (res.status === 404) return null
     throw new CueError('network')
+  }
   const reader = res.body.getReader(),
     decoder = new TextDecoder()
   let total = 0,
@@ -55,16 +58,50 @@ export async function preview(provider: Provider, query: string, locale: Locale)
   if (data && typeof data === 'object' && 'error' in data) throw new CueError('network')
   return readPreview(data, provider, locale)
 }
-export async function rates(mode: 'read' | 'refresh'): Promise<RateTable | null> {
-  if (mode === 'read') {
-    const stored = (await chrome.storage.local.get('rates')).rates as RateTable | undefined
-    return stored ?? null
-  }
-  if (mode !== 'refresh') throw new CueError('invalid')
+async function cachedRates(): Promise<RateTable | null> {
+  const table = (await chrome.storage.local.get('rates')).rates as RateTable | undefined
+  if (!table || table.base !== 'EUR' || !table.rates || typeof table.rates !== 'object') return null
+  const rows = Object.entries(table.rates)
+  if (rows.length > 201) return null
+  // readRates supplies the identity quote when absent in the public feed.
+  if (table.rates.EUR !== 1) return null
+  return readRates(
+    rows
+      .filter(([quote]) => quote !== 'EUR')
+      .map(([quote, rate]) => ({
+        date: table.date,
+        base: table.base,
+        quote,
+        rate,
+      })),
+  )
+}
+
+async function refreshRates() {
   // Fetch a fixed daily table. Neither the selected currency nor the amount
   // leaves the user's device, including on the first use.
   const value = readRates(await json(ratesUrl))
   if (!value) throw new CueError('network')
+  const previous = await cachedRates()
+  if (
+    previous &&
+    (value.date < previous.date ||
+      (value.date === previous.date &&
+        Object.keys(previous.rates).some((code) => !value.rates[code])))
+  )
+    throw new CueError('network')
   await chrome.storage.local.set({ rates: value })
   return value
+}
+
+// There is only one MV3 worker. Simultaneous refreshes share the same
+// non-personalized request and cannot race each other into storage.
+let updating: Promise<RateTable> | undefined
+export async function rates(mode: 'read' | 'refresh'): Promise<RateTable | null> {
+  if (mode === 'read') return cachedRates()
+  if (mode !== 'refresh') throw new CueError('invalid')
+  updating ??= refreshRates().finally(() => {
+    updating = undefined
+  })
+  return updating
 }

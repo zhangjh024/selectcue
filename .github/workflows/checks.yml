@@ -34,6 +34,7 @@ jobs:
           export EXTENSION_DIR=artifacts/unpacked
           node tests/e2e/chrome.mjs
           node tests/e2e/navigation.mjs
+          node tests/e2e/resilience.mjs
           node tests/e2e/vault.mjs
       - name: Review the offline store kit
         run: |

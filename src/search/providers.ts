@@ -57,6 +57,7 @@ export function readRates(data: unknown, now = Date.now()): RateTable | null {
     !Number.isFinite(time) ||
     time > now ||
     new Date(time).toISOString().slice(0, 10) !== date ||
+    Object.keys(rates).filter((code) => code !== 'EUR').length < 5 ||
     !rates.USD
   )
     return null

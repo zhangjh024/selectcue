@@ -18,6 +18,7 @@
     "test:navigation": "npm run build && node tests/e2e/navigation.mjs",
     "test:vault": "npm run build && node tests/e2e/vault.mjs",
     "test:sites": "npm run build && node tests/e2e/web.mjs",
+    "test:resilience": "npm run build && node tests/e2e/resilience.mjs",
     "test:services": "npm run build && node tests/e2e/services.mjs",
     "check": "npm run typecheck && npm test && npm run build",
     "zip": "npm run check && node scripts/pack.mjs",

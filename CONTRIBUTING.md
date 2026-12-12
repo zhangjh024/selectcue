@@ -33,6 +33,7 @@ npm run format:check
 npm run zip
 npm run test:chrome
 npm run test:navigation
+npm run test:resilience
 npm run test:vault
 ```
 

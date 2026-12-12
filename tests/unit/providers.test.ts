@@ -26,6 +26,11 @@ test('a complete, consistent ECB day is required before replacing a cached set',
     assert.equal(readRates([{ ...data[0], ...bad }, ...data.slice(1)]), null)
   }
   assert.equal(readRates([]), null)
+  assert.equal(
+    readRates([...data.slice(0, 4), euro]),
+    null,
+    'identity does not replace a missing quote',
+  )
   assert.equal(ratesUrl, 'https://api.frankfurter.dev/v2/providers/ecb/rates?base=EUR')
 })
 test('preview only constructs approved destinations and returns plain snippets', () => {
