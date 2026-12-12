@@ -10,7 +10,7 @@ export interface Clip extends Excerpt {
 export interface Draft extends Excerpt {
   translation?: string
 }
-export const MAX_TEXT = 24000
+export const MAX_TEXT = 20000
 export const MAX_CLIPS = 1000
 export const MAX_URL = 4096
 export const MAX_QUERY = 1500

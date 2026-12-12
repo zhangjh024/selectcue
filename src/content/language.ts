@@ -1,0 +1,200 @@
+import { ArrowRight, ArrowUpRight, Download, Search, Volume2 } from 'lucide'
+import {
+  runLanguage,
+  suggestedTarget,
+  dictionaryUrl,
+  type LanguageAction,
+} from '../language/index.ts'
+import { targets } from '../core/settings.ts'
+import { MAX_QUERY } from '../core/text.ts'
+import { request } from '../core/bridge.ts'
+import { translateURL } from '../search/urls.ts'
+import { el, button, icon, langName, link, option, select, tools } from '../ui/dom.ts'
+import type { Surface } from './surface.ts'
+import { search } from './search.ts'
+
+export async function languageAction(
+  ui: Surface,
+  action: LanguageAction,
+  download = false,
+  explicit = false,
+) {
+  const {
+    tr: t,
+    excerpt: { text },
+    locale,
+  } = ui
+  const signal = ui.start(action)
+  const source = ui.sourceLanguage
+  const target = suggestedTarget(source, { locale, target: ui.targetLanguage })
+  const title = tools[action]
+  const header = ui.header(el('span', 'meta', icon(title[0]), t(title[1], title[2])))
+  const waiting = ui.note(
+    download
+      ? t('Loading on this device…', '正在本机加载…')
+      : t('Working on this device…', '正在本机处理…'),
+  )
+  waiting.setAttribute('role', 'status')
+  ui.draw(header, waiting)
+  try {
+    const result = await runLanguage(action, text, {
+      locale,
+      source: download || explicit ? source : undefined,
+      target: ui.targetLanguage,
+      allowDownload: download,
+      signal,
+      onProgress: (progress) => {
+        if (!signal.aborted)
+          waiting.textContent = t('Downloading… ', '正在下载… ') + Math.round(progress * 100) + '%'
+      },
+    })
+    if (signal.aborted || result.status === 'aborted') return
+    ui.sourceLanguage = result.source
+    const actual = result.target || target
+    const data = el('div')
+    let navigation: HTMLElement | undefined
+    if (action === 'translate') {
+      ui.translation = result.text
+      const languages = [...new Set([result.source, actual, ...targets])].filter(
+        (l) => l !== 'auto' && l !== 'und',
+      )
+      function options(current: string) {
+        const choose = languages.map((l) => option(l, langName(l, locale)))
+        if (current === 'und') choose.unshift(option('und', t('Choose…', '选择语言…')))
+        return choose
+      }
+      const from = select(
+        t('Source language', '源语言'),
+        options(result.source),
+        result.source,
+        (value) => {
+          ui.sourceLanguage = value
+          ui.targetLanguage = actual
+          void languageAction(ui, 'translate', false, true)
+        },
+      )
+      const to = select(t('Target language', '目标语言'), options(actual), actual, (value) => {
+        ui.targetLanguage = value
+        void languageAction(ui, 'translate', false, true)
+      })
+      navigation = el('div', 'langs', from, icon(ArrowRight), to)
+    }
+    if (result.text) {
+      const body = el('div', result.text.length <= 26 ? 'em' : 'prose', result.text)
+      body.dir = 'auto'
+      data.append(body)
+    }
+    if (result.note) data.append(ui.note(result.note, result.status === 'error'))
+    if (result.status === 'download') {
+      data.append(
+        button(
+          t('Load in Chrome', '允许 Chrome 加载'),
+          () => {
+            if (action === 'translate') ui.targetLanguage = actual
+            void languageAction(ui, action, true, true)
+          },
+          Download,
+          'btn block',
+        ),
+      )
+    }
+    if (action === 'translate') {
+      const url = translateURL(text, actual)
+      if (!result.text && url)
+        data.append(
+          link(
+            t('Open in Google Translate', '在 Google 翻译中打开'),
+            url,
+            'olive block',
+            ArrowUpRight,
+          ),
+        )
+      if (result.text && result.text.length <= MAX_QUERY)
+        data.append(
+          ui.footer(
+            button(
+              t('Search translation', '搜索译文'),
+              () => search(ui, 'search', true),
+              Search,
+              'olive',
+            ),
+            ui.copyButton(result.text),
+          ),
+        )
+      else if (result.text) data.append(ui.footer(ui.copyButton(result.text)))
+    } else if (action === 'define' || action === 'explain') {
+      const canDefine = !!dictionaryUrl(text)
+      if (canDefine)
+        data.append(
+          button(
+            t('Look up on DictionaryAPI.dev', '用 DictionaryAPI.dev 查询'),
+            () => void onlineDictionary(ui),
+            ArrowUpRight,
+            'olive block',
+          ),
+        )
+      if (!result.text && text.length <= MAX_QUERY && !canDefine)
+        data.append(
+          button(
+            t('Search this phrase', '搜索原文'),
+            () => search(ui, 'search'),
+            Search,
+            'olive block',
+          ),
+        )
+      data.append(
+        ui.footer(
+          button(t('Listen', '发音'), () => void languageAction(ui, 'speak'), Volume2, 'quiet'),
+          result.text && ui.copyButton(result.text),
+        ),
+      )
+    } else if (action === 'speak') {
+      data.append(button(t('Close', '关闭'), () => ui.collapse(), undefined, 'quiet block'))
+    } else if (result.text) data.append(ui.footer(ui.copyButton(result.text)))
+    ui.draw(header, navigation, data)
+  } catch {
+    if (!signal.aborted)
+      ui.draw(
+        header,
+        ui.note(t('Local processing failed. Try again.', '本机处理失败，请重试。'), true),
+      )
+  }
+}
+async function onlineDictionary(ui: Surface) {
+  const { tr: t } = ui
+  const signal = ui.start('define')
+  const header = ui.header('DictionaryAPI.dev')
+  ui.draw(header, ui.note(t('Looking up word…', '正在查询单词…')))
+  try {
+    const entry = await request('dictionary', ui.excerpt.text)
+    if (signal.aborted) return
+    if (!entry) {
+      ui.draw(
+        header,
+        ui.note(t('No matching dictionary entry.', '未找到匹配词条。')),
+        button(t('Search', '搜索'), () => search(ui, 'search'), Search, 'olive block'),
+      )
+      return
+    }
+    const cite = entry.sourceUrl + '\n' + entry.license + ' ' + entry.licenseUrl
+    ui.draw(
+      header,
+      el('div', 'heading', entry.word, ' ', entry.phonetic),
+      el('div', 'prose', entry.text),
+      ui.footer(
+        link('Wiktionary', entry.sourceUrl, 'olive', ArrowUpRight),
+        link(entry.license, entry.licenseUrl, 'quiet'),
+        ui.copyButton(entry.text + '\n\nWiktionary · ' + cite, true),
+      ),
+    )
+  } catch {
+    if (!signal.aborted)
+      ui.draw(
+        header,
+        ui.note(
+          t('Dictionary unavailable. Try again later.', '词典服务不可用，请稍后重试。'),
+          true,
+        ),
+      )
+  }
+}

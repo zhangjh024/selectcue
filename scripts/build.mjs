@@ -1,4 +1,4 @@
-import { build } from 'esbuild'
+import { build, transform } from 'esbuild'
 import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises'
 import { iconPng } from './icons.mjs'
 import { gzipSync } from 'node:zlib'
@@ -34,7 +34,21 @@ await build({
   charset: 'utf8',
   minify: true,
   legalComments: 'none',
-  loader: { '.css': 'css', '.sheet': 'text' },
+  plugins: [
+    {
+      name: 'shadow-css',
+      setup(ctx) {
+        ctx.onLoad({ filter: /\.inline\.css$/ }, async ({ path }) => {
+          const styles = await transform(await readFile(path, 'utf8'), {
+            loader: 'css',
+            minify: true,
+            target: 'chrome120',
+          })
+          return { contents: styles.code, loader: 'text' }
+        })
+      },
+    },
+  ],
   logLevel: 'warning',
 })
 const script = await readFile(path.join(outdir, 'content.js'))
