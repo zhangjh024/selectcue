@@ -40,6 +40,10 @@ jobs:
         run: |
           node scripts/store-kit.mjs
           node tests/e2e/store.mjs
+      - name: Test the bilingual site against the extracted extension
+        run: |
+          node scripts/site.mjs
+          EXTENSION_DIR=artifacts/unpacked node tests/e2e/site.mjs
       - name: Verify build reproducibility
         run: |
           cp artifacts/*.sha256 expected

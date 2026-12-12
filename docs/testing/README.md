@@ -12,9 +12,12 @@ unzip -q artifacts/selectcue-0.1.0.zip -d artifacts/unpacked
 export EXTENSION_DIR=artifacts/unpacked
 node tests/e2e/chrome.mjs
 node tests/e2e/navigation.mjs
+node tests/e2e/resilience.mjs
 node tests/e2e/vault.mjs
 node scripts/store-kit.mjs
 node tests/e2e/store.mjs
+node scripts/site.mjs
+node tests/e2e/site.mjs
 ```
 
 Use an empty extraction directory each time. The manifest belongs at its root. Compare the companion checksum with `shasum -a 256 selectcue-0.1.0.zip` on macOS or `sha256sum -c selectcue-0.1.0.zip.sha256` on Linux, from the artifacts directory. Build again in another clean checkout and compare hashes.
@@ -28,6 +31,7 @@ Use an empty extraction directory each time. The manifest belongs at its root. C
 | `npm run test:navigation` | Real searches and new tabs. External DNS is blocked. Check the target URL in Chrome and use a local DevTools response to check headers and opener state where the first request can be intercepted. |
 | `npm run test:resilience` | Controlled responses in the real MV3 worker. External DNS disabled. Exercises outages, rate limits, overhead limits, delayed replies, overlapping refreshes and recovery.                           |
 | `npm run test:vault`      | Two simultaneous writers, actual Chrome restart, non-ASCII text, byte limits, corrupt data and a missing key. Only touches its own temporary profile.                                               |
+| `npm run test:site`       | Build and check the project site on loopback, with external DNS blocked. Verify links, the screenshot gallery, reading samples and export from the native side panel.                               |
 | `npm run test:sites`      | **Live** public pages in a signed-out profile. Makes network requests, selects public words and dismisses the toolbar. Never submits a search.                                                      |
 | `npm run test:services`   | **Live** service actions. Sends fixed public samples to the English dictionary, Wikipedia and Crossref and downloads the ECB table through Frankfurter.                                             |
 | `npm run screenshots`     | Rebuild the real extension and overwrite tracked store graphics using original articles and reserved example domains. Inspect the PNGs before committing.                                           |
