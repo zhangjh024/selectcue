@@ -1,5 +1,11 @@
 # Testing SelectCue
 
+## One local command
+
+Run `npm ci` once in a clean checkout. Use `npm run verify` to check formatting, types, unit tests, the ZIP, desktop Chrome, the store worksheet, the bilingual site and a byte-identical rebuild. Each run uses a new extraction directory. The script removes that directory on exit. Review the generated screenshots under `artifacts/qa`. Choose a different root with `TEST_OUT` for extension and website screenshots.
+
+Routine pushes do not consume a runner. The [checks workflow](../../.github/workflows/checks.yml) handles stable GitHub Releases and non-draft pull requests to `main` that touch code or release inputs. It uses the same command with the isolated clipboard tests enabled. Both workflows accept explicit dispatches. Keep the [archived browser check](../../.github/workflows/minimum.yml) for compatibility issues requiring Linux. The public site has a separate deployment only when a reviewed site build is published.
+
 ## Reproduce a release
 
 Start in a clean checkout with Node 22.14+ and npm. Install a recent desktop Google Chrome. The default browser suites use Puppeteer Core with a pipe to a new isolated Chrome process. The extension loads from disk. They do not attach to your normal profile. Override the executable with `CHROME_PATH` if needed.

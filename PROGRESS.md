@@ -66,3 +66,8 @@ Use the current branch, check Git status and recent commits, read the open gates
 - Added a static bilingual homepage, reading guide, privacy pages and a three-article practice reader. The site reuses the extension screenshots and builds privacy text from the same Markdown as the extension links. No tracking or external fonts. The website files are separate from the extension.
 - [Verified the site in CI](https://github.com/zhangjh024/selectcue/actions/runs/48992362368) and in desktop Chrome 150 and 159 on macOS. Checked 13 widths, link targets, localized metadata and the keyboard gallery. Used the native Chrome popup and side panel to export two real selections from the guide and reader, then read the downloaded Markdown to check order and both URLs.
 - The local store packet uses the project website for home and privacy links. Publication checks still need to confirm all public links, the release checksum and the final tagged installation.
+
+## 2026-12-12 · Local verification
+
+- Consolidated the existing release checks in `npm run verify`. It checks formatting and TypeScript, runs unit tests, opens the extracted ZIP in desktop Chrome, checks service recovery, storage, navigation, local publisher materials and the website, and compares two builds byte for byte. Public page tests and service queries remain explicit. The local default leaves the system clipboard alone.
+- Removed the push and tag triggers. Kept manual dispatch, a stable GitHub Release and relevant non-draft pull requests to `main`. Only a superseded PR run is canceled automatically. Kept the minimum Chrome test manual. Local actionlint checked both workflow files.

@@ -20,6 +20,7 @@
     "test:sites": "npm run build && node tests/e2e/web.mjs",
     "test:resilience": "npm run build && node tests/e2e/resilience.mjs",
     "test:services": "npm run build && node tests/e2e/services.mjs",
+    "verify": "node scripts/verify.mjs",
     "check": "npm run typecheck && npm test && npm run build",
     "zip": "npm run check && node scripts/pack.mjs",
     "site": "npm run zip && node scripts/site.mjs",

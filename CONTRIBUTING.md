@@ -20,13 +20,17 @@ npm run demo
 
 Load `dist/` as an unpacked extension. Enable it in the welcome page. Open one of the practice readings at the loopback URL printed by the demo. After a change, rebuild, reload the extension on `chrome://extensions` and reload the reading tab.
 
+Run `npm run verify` for a complete local release check. It uses the extracted package in a new Chrome profile, tests the website and offline store materials, and compares two builds. Optional public page and live service checks are separate. Leave `CLIPBOARD_TEST` unset on a personal desktop.
+
+Ordinary pushes and tags do not start CI. Group changes into complete reviewable updates. A non-draft pull request targeting `main` can run checks when it changes code, tests, build inputs, workflow configuration or distribution materials. A newer revision cancels an older run for that PR. Stable GitHub Releases run the same suite, including clipboard checks on an isolated runner. Use manual runs only for platform checks that cannot be reproduced locally.
+
 ## Prepare a patch
 
 1. Keep a small, focused change. Include a test with a representative example and at least one confusing near match. See [architecture](docs/design/architecture.md) for the relevant modules.
 2. Keep page content local by default. Make any outside request explicit and show the recipient before sending. Use the existing safe DOM and parsing helpers. Ship all executable code in the package.
 3. Include both interface languages. Check light, dark, keyboard and short windows. Try a drag selection and an editable field. Include a synthetic screenshot if it helps reviewers.
 4. Use original or properly licensed assets. Preserve relevant notices and document new dependencies. Never commit `dist/`, `artifacts/`, `.tmp/`, downloaded models or a browser profile.
-5. Run the checks that cover your change. Explain any unavailable checks in the PR. The two optional site and service tests make external requests. See [testing](docs/testing/README.md).
+5. Run the checks that cover your change. Explain any unavailable checks in the PR. The optional public page and service tests make external requests. See [testing](docs/testing/README.md).
 
 ```sh
 npm run format:check
