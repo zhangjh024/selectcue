@@ -15,8 +15,8 @@ Keep this checklist and [progress log](PROGRESS.md) current. Check only verified
 - [x] Verify global and site controls, toolbar customization, themes and both locales.
 - [x] Run real Chrome on local fixtures and multiple public websites. Review screenshots.
 - [x] Review selection boundaries and cross-window state independently. Run automated accessibility checks.
-- [ ] Audit privacy and packaging and resolve remaining release blockers.
-- [ ] Prepare English and Chinese onboarding, contributor docs, privacy statement, listing and screenshots.
+- [x] Audit privacy and packaging and resolve remaining release blockers.
+- [x] Prepare English and Chinese onboarding, contributor docs, privacy statement, listing and screenshots.
 - [ ] Validate a reproducible store-ready ZIP from a clean checkout.
 - [ ] Publish the verified code and tagged release to GitHub.
 - [ ] Verify public links, release downloads and the store preparation checklist.

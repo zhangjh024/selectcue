@@ -20,9 +20,19 @@ Use the current branch, check Git status and recent commits, read the open gates
 ## 2026-12-12 · Browser acceptance
 
 - All 81 unit checks passed. Google Chrome 159 passed the 27 in-browser checkpoints using a fresh extension install, real pointer drags, isolated local documents and Chrome DevTools. The optional clipboard round trip is tracked separately.
-- Confirmed translation, search scope, primary identifiers, blocked clipboard fallback, native popup and panel, two source origins, filtered downloads in three formats, restore and two-window settings. Tests exercise keyboard command delivery after dispatch, not OS key registration conflicts.
+- Confirmed translation, search scope, primary identifiers, blocked clipboard fallback, native popup and panel, two source origins, filtered downloads in three formats, restore and two-window settings. Tests exercise keyboard command delivery after dispatch. OS key registration conflicts depend on the device.
 - Public document checks reached 11 passing cases across the initial sweep and retries. The BBC text used uppercase CSS. The test now compares the selected word case-insensitively, then checks the exact visible query. All four explicit service integrations passed in Chrome.
 - Fixed a stale image export when hiding the source immediately before saving. Downloaded PNG bytes match the current canvas across all 12 template and size combinations. Covered joined emoji, long text and Unicode line breaks.
 - Tested Chrome's native time-zone calculation and the fallback with 2,508 inputs. Added localized dates, explicit currency disambiguation and better handling of ordinary phrases that resemble commands.
 - Keyboard users keep their place after loading or deleting clips. Independent review also covered interrupted speech and queued website speech. The toolbar exposes its controls through Chrome's accessibility tree. Automated axe scans found no A/AA violations on the four extension pages in English/light and Chinese/dark. Manual assistive technology coverage remains limited.
 - Next gates cover a second Chrome version, bilingual listing assets, privacy and permission documentation and clean release verification. The distribution scope is GitHub plus a prepared Web Store package.
+
+## 2026-12-12 · Release candidate
+
+- Added a built-in consent screen, a live practice page in both interface languages, and revocation without uninstalling. Read the [privacy notice](PRIVACY.md). Independently checked whether a page could see search editing. The editor lives in the side panel.
+- Added AES-GCM for settings and clips, authenticated per logical record with a profile-local key. Tested simultaneous first writes, capacity refusal, deletion, a full browser restart and preservation of unreadable records.
+- Fixed double scaling on pages using CSS zoom and view clipping during pinch zoom. Nested scroll containers and open shadow trees now re-anchor or close the toolbar. Real checks include host-page drawers and very short windows.
+- Completed the first full-sentence English and Chinese translation run in Chrome after a browser-managed download. A separate interrupted run exposed a fixed timeout. The new code uses actual progress and offers manual retry after a stall.
+- Checked the extension extracted from a candidate ZIP in Google Chrome 159 and Chrome for Testing 150. All 89 unit tests passed. Followed 11 new-tab search and reference cases. Two UI languages, 10 screenshots, 2 promotional graphics and the store icon were reviewed. The separate guide has 14 copy fields.
+- The Chrome 120 binary could not start even an empty page on the test Mac. A separate workflow exercises the target browser on isolated local fixtures. Keep this result distinct from the two newer versions.
+- Next checks are a clean checkout, deterministic hashing, an independent history review and public distribution. No Web Store upload is part of these checks.
