@@ -35,6 +35,10 @@ jobs:
           node tests/e2e/chrome.mjs
           node tests/e2e/navigation.mjs
           node tests/e2e/vault.mjs
+      - name: Review the offline store kit
+        run: |
+          node scripts/store-kit.mjs
+          node tests/e2e/store.mjs
       - name: Verify build reproducibility
         run: |
           cp artifacts/*.sha256 expected

@@ -21,6 +21,7 @@
     "test:services": "npm run build && node tests/e2e/services.mjs",
     "check": "npm run typecheck && npm test && npm run build",
     "zip": "npm run check && node scripts/pack.mjs",
+    "store:kit": "npm run zip && node scripts/store-kit.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

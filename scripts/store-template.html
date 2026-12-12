@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>SelectCue · Chrome 商店资料</title>
+    <link rel="icon" href="docs/store/icon-128.png" />
+    <style>
+      :root {
+        font:
+          15px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          system-ui,
+          sans-serif;
+        background: #f3f4ef;
+        color: #232920;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: auto;
+        width: min(1100px, calc(100% - 48px));
+        padding: 38px 0 90px;
+      }
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1 {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 26px;
+        letter-spacing: -0.05em;
+      }
+      h1 img {
+        width: 49px;
+        margin-left: -7px;
+      }
+      h2 {
+        font-size: 22px;
+        letter-spacing: -0.03em;
+        margin-bottom: 8px;
+      }
+      h2 span {
+        font-size: 12px;
+        color: #66725d;
+        margin-right: 10px;
+        letter-spacing: 1px;
+      }
+      a {
+        color: #425f19;
+        text-underline-offset: 3px;
+      }
+      nav,
+      button,
+      textarea {
+        font: inherit;
+      }
+      button,
+      a.download {
+        border: 0;
+        background: #eff2e9;
+        color: #283223;
+        padding: 8px 15px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 14px;
+        text-decoration: none;
+        font-weight: 550;
+      }
+      button:hover,
+      a.download:hover {
+        filter: brightness(96%);
+      }
+      button:focus-visible,
+      a:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid #688722;
+        outline-offset: 3px;
+      }
+      button[aria-pressed='true'] {
+        background: #262e22;
+        color: white;
+      }
+      .top,
+      .row,
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .top {
+        justify-content: space-between;
+        padding-bottom: 28px;
+      }
+      .top strong {
+        font-size: 14px;
+        font-weight: 550;
+        color: #626d56;
+        letter-spacing: 0.03em;
+      }
+      .badge {
+        padding: 5px 11px;
+        border: 1px solid #d9ddcf;
+        color: #606854;
+        border-radius: 8px;
+        background: #fff;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 33%;
+        overflow: hidden;
+        border-radius: 20px;
+        color: #f6f7f0;
+        background: #1e221e;
+        margin-bottom: 32px;
+      }
+      .hero > div {
+        padding: 32px 34px;
+      }
+      .hero h2 {
+        font-size: 27px;
+      }
+      .hero p {
+        color: #d1d6ca;
+      }
+      .hero .row {
+        margin: 20px 0;
+      }
+      .hero code {
+        display: block;
+        font-family: ui-monospace, monospace;
+        color: #b4c1ab;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .hero img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .hero a.download {
+        background: #d5f78c;
+        color: #20241e;
+      }
+      .hero a {
+        color: #dcf7ab;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 185px minmax(0, 1fr);
+        gap: 28px;
+      }
+      nav {
+        position: sticky;
+        top: 28px;
+        align-self: start;
+        display: grid;
+        gap: 12px;
+      }
+      nav a {
+        text-decoration: none;
+        color: #4d5844;
+        padding: 6px 0;
+      }
+      nav a:hover {
+        text-decoration: underline;
+      }
+      nav small {
+        letter-spacing: 0.14em;
+        color: #66725d;
+      }
+      section.item {
+        background: white;
+        border: 1px solid #e1e5db;
+        padding: 26px 32px;
+        border-radius: 18px;
+        margin: 0 0 24px;
+        scroll-margin-top: 20px;
+      }
+      .item p,
+      small {
+        color: #596252;
+      }
+      .langs {
+        display: flex;
+        gap: 8px;
+        margin-top: 18px;
+      }
+      .field {
+        margin-top: 20px;
+      }
+      label {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      header > small {
+        margin-left: auto;
+      }
+      header button {
+        background: #e8f7c9;
+        color: #405a1f;
+        padding: 6px 13px;
+      }
+      textarea {
+        display: block;
+        margin-top: 6px;
+        width: 100%;
+        border: 1px solid #dce1d5;
+        border-radius: 10px;
+        resize: vertical;
+        padding: 12px 14px;
+        color: #30382a;
+        background: #f9faf7;
+        line-height: 1.6;
+      }
+      .gallery {
+        display: grid;
+        gap: 9px;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        margin: 20px 0 4px;
+      }
+      .gallery a,
+      .tiles a {
+        display: grid;
+        gap: 5px;
+        text-decoration: none;
+        font-size: 12px;
+        color: #596252;
+        text-align: center;
+      }
+      .gallery img,
+      .tiles img {
+        width: 100%;
+        border-radius: 9px;
+        border: 1px solid #e2e6db;
+      }
+      .tiles {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: 15% 29% 1fr;
+        gap: 16px;
+        align-items: end;
+      }
+      li {
+        margin: 7px 0;
+      }
+      ul {
+        padding-left: 19px;
+      }
+      #message {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #20251f;
+        color: white;
+        border-radius: 12px;
+        padding: 10px 20px;
+        box-shadow: 0 7px 20px #20251f22;
+      }
+      #message:empty {
+        display: none;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+          gap: 18px;
+        }
+        nav {
+          display: flex;
+          position: static;
+          flex-wrap: wrap;
+        }
+        nav small {
+          display: none;
+        }
+        .hero {
+          grid-template-columns: 1fr;
+        }
+        .hero img {
+          display: none;
+        }
+        .gallery {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 600px) {
+        body {
+          width: calc(100% - 24px);
+          padding-top: 16px;
+        }
+        .hero > div,
+        section.item {
+          padding: 20px;
+        }
+        .top {
+          gap: 4px;
+          padding-bottom: 14px;
+        }
+        .top strong {
+          display: none;
+        }
+        .gallery {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        header {
+          gap: 6px;
+        }
+        header > small {
+          display: none;
+        }
+        header button {
+          margin-left: auto;
+        }
+        .tiles {
+          grid-template-columns: 1fr;
+        }
+        .tiles img {
+          max-width: 100%;
+          width: auto;
+          justify-self: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <h1>
+        <img src="docs/store/icon-128.png" alt="" />SelectCue <strong>Chrome 商店资料</strong>
+      </h1>
+      <span class="badge">v{{version}} · 未提交审核</span>
+    </div>
+    <section class="hero">
+      <div>
+        <h2>扩展安装包</h2>
+        <p>商店只需要下面这份 ZIP。整个资料包还含有图片和说明，请分开使用。</p>
+        <div class="row">
+          <a class="download" href="package/{{product}}" download>{{product}} · {{size}} KiB</a
+          ><a href="package/{{product}}.sha256" download>校验文件</a>
+        </div>
+        <code>SHA-256 · {{checksum}}</code>
+      </div>
+      <img src="docs/store/small.png" alt="" />
+    </section>
+    <main>
+      <nav aria-label="资料目录">
+        <small>资料目录</small>
+        <a href="#listing">01　商店文案</a>
+        <a href="#assets">02　通用图片</a>
+        <a href="#permissions">03　权限说明</a>
+        <a href="#privacy">04　隐私与链接</a>
+        <a href="#review">05　审核指引</a>
+        <a href="CHROMEWEBSTORE.md" target="_blank" rel="noopener">查看完整清单 ↗</a>
+      </nav>
+      <div>
+        <section class="item" id="listing">
+          <h2><span>01</span>商店文案</h2>
+          <p>
+            建议类别为 Workflow &amp;
+            Planning。默认英语，增设简体中文。名称和简述来自安装包。每种语言各有五张 1280 × 800
+            实机截图，点击可打开原图。
+          </p>
+          <div class="langs">
+            <button type="button" data-target="en" aria-pressed="true">English</button
+            ><button type="button" data-target="zh_CN" aria-pressed="false">简体中文</button>
+          </div>
+          {{languages}}
+        </section>
+        <section class="item" id="assets">
+          <h2><span>02</span>通用图片</h2>
+          <p>两种语言共用一组图标与推广图。点击图片查看原始 PNG。</p>
+          <div class="tiles">
+            <a href="docs/store/icon-128.png" target="_blank" rel="noopener"
+              ><img src="docs/store/icon-128.png" alt="商店图标" />128 × 128</a
+            >
+            <a href="docs/store/small.png" target="_blank" rel="noopener"
+              ><img src="docs/store/small.png" alt="小型推广图" />440 × 280</a
+            >
+            <a href="docs/store/marquee.png" target="_blank" rel="noopener"
+              ><img src="docs/store/marquee.png" alt="横幅推广图" />1400 × 560</a
+            >
+          </div>
+        </section>
+        <section class="item" id="permissions">
+          <h2><span>03</span>单一用途和权限说明</h2>
+          <p>
+            可分别复制到对应字段。远程代码选 No。实际使用的具名权限为 storage 与
+            sidePanel，网页访问由静态内容脚本声明。
+          </p>
+          {{declarations}}
+        </section>
+        <section class="item" id="privacy">
+          <h2><span>04</span>隐私与公开链接</h2>
+          <p>
+            由发布人结合提交时的表单逐项确认。建议对照<a
+              href="PRIVACY.zh-CN.md"
+              target="_blank"
+              rel="noopener"
+              >中文说明</a
+            >和<a href="CHROMEWEBSTORE.md" target="_blank" rel="noopener">英文填表依据</a
+            >复核以下四项。
+          </p>
+          <ul>
+            <li>Website content　所选文字、网页标题及其出处。</li>
+            <li>Web history　仅处理当前站点、内嵌网页和用户选择保存的链接。</li>
+            <li>User activity　触发划词的手势与快捷键，不记录活动轨迹。</li>
+            <li>Personally identifiable information　可以识别选中文字里的邮箱格式。</li>
+          </ul>
+          <p>
+            联网操作会把查询内容交给对应服务。提交前核对有限使用声明及所有隐私承诺，验证公开链接可在未登录时访问。
+          </p>
+          {{urls}}
+        </section>
+        <section class="item" id="review">
+          <h2><span>05</span>审核指引</h2>
+          <p>
+            这是待用资料。当前尚未向 Chrome
+            商店上传或提交。发布时还需核对开发者名称、已验证的公开联系邮箱、发布地区和账号声明。
+          </p>
+          {{reviewer}}
+          <p>
+            <a href="docs/release/reviewer.md" target="_blank" rel="noopener"
+              >阅读审核示例与验收步骤 ↗</a
+            >
+          </p>
+        </section>
+      </div>
+    </main>
+    <div id="message" role="status" aria-live="polite"></div>
+    <script>
+      const getAll = (s) => Array.from(document.querySelectorAll(s))
+      for (const tab of getAll('[data-target]'))
+        tab.addEventListener('click', () => {
+          for (const other of getAll('[data-target]'))
+            other.setAttribute('aria-pressed', String(other === tab))
+          for (const body of getAll('[data-lang]'))
+            body.hidden = body.dataset.lang !== tab.dataset.target
+        })
+      const banner = document.getElementById('message')
+      let timer
+      for (const button of getAll('[data-copy]'))
+        button.addEventListener('click', async () => {
+          const input = document.getElementById(button.dataset.copy)
+          try {
+            await navigator.clipboard.writeText(input.value)
+            banner.textContent = '已复制'
+          } catch {
+            input.focus()
+            input.select()
+            banner.textContent = '已选中文本，请按 ⌘C 或 Ctrl+C 复制'
+          }
+          clearTimeout(timer)
+          timer = setTimeout(() => {
+            banner.textContent = ''
+          }, 2300)
+        })
+    </script>
+  </body>
+</html>
