@@ -16,4 +16,3 @@ Use the current branch, check Git status and recent commits, read the open gates
 - Independent checks caught cross-editor selections, stale site lists, cross-frame keyboard routing and an inert popover over modal dialogs. Search edits now stay in an extension-owned panel. Browser checks cover the handoff and dialog hit targets.
 - The live Frankfurter response included the EUR/EUR identity. Accept one such row only at 1, reject duplicates and dates in the future, and preserve cached data on failure. Verified the corrected output against an actual response.
 - Recovery checkpoint at 65 passing tests. Next gates include the full offline browser suite, fresh package checks, accessibility review and bilingual distribution materials.
-

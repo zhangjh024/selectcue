@@ -1,3 +1,4 @@
+import { enoughVisible } from './tools.ts'
 export type Locale = 'en' | 'zh-CN'
 export type SiteMode = 'exclude' | 'include'
 export type Theme = 'auto' | 'light' | 'dark'
@@ -157,7 +158,7 @@ export function parseSettings(raw: unknown): Settings {
     timeZone: typeof s.timeZone === 'string' && validZone(s.timeZone) ? s.timeZone : '',
     actionCount: valid(s.actionCount, [3, 4, 5] as const, 5),
     pinned: pins,
-    hidden,
+    hidden: enoughVisible(hidden) ? hidden : [],
     siteMode: valid(s.siteMode, ['include', 'exclude'] as const, 'exclude'),
     exclude: unique(s.exclude, normalizeHost),
     include: unique(s.include, normalizeHost),

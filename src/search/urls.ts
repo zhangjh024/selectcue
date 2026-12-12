@@ -31,26 +31,36 @@ export function translateURL(text: string, target: string) {
   u.searchParams.set('op', 'translate')
   return u.href
 }
+function unwrap(raw: string) {
+  const text = raw.trim().replace(/[。！？、，；]+$/u, '')
+  for (const [open, close] of ['()', '（）', '[]', '【】', '<>', '《》', '“”', '‘’', '""']) {
+    if (text.startsWith(open) && text.endsWith(close)) return text.slice(1, -1).trim()
+  }
+  return text
+}
 /** Only high-confidence identifiers qualify for a direct source. */
 export function primary(text: string): string | null {
   if (text.length > 512) return null
-  const v = text.trim()
-  const doi = /^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/[-._;()/:a-z0-9]+)$/i.exec(
-    v,
-  )
+  const v = unwrap(text)
+  const doi =
+    /^(?:doi(?:[:：]\s*|\s+)|https?:\/\/(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/[-._;()/:a-z0-9]+)$/i.exec(
+      v,
+    )
   if (doi) return 'https://doi.org/' + doi[1]
   const arxiv =
-    /^(?:arxiv:\s*|https?:\/\/arxiv\.org\/(?:abs|pdf)\/)(\d{4}\.\d{4,5}(?:v\d+)?)(?:\.pdf)?$/i.exec(
+    /^(?:arxiv(?:[:：]\s*|\s+)|https?:\/\/arxiv\.org\/(?:abs|pdf)\/)(\d{4}\.\d{4,5}(?:v\d+)?)(?:\.pdf)?(?:\s+\[[\w.-]{1,24}\])?$/i.exec(
       v,
     )
   if (arxiv) return 'https://arxiv.org/abs/' + arxiv[1]
   const rfc = /^RFC[\s-]?([1-9]\d{0,4})$/i.exec(v)
   if (rfc) return 'https://www.rfc-editor.org/rfc/rfc' + rfc[1] + '.html'
-  const pmid = /^PMID:\s*(\d{1,10})$/i.exec(v)
+  const pmid = /^PMID(?:[:：]\s*|\s+)(\d{1,10})$/i.exec(v)
   if (pmid) return 'https://pubmed.ncbi.nlm.nih.gov/' + pmid[1] + '/'
   return null
 }
 export function selectedLink(text: string) {
+  if (text.length > 4100) return null
+  text = unwrap(text)
   const raw = /^www\.\S+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(text) ? 'https://' + text : text
   return webURL(raw)?.href ?? null
 }

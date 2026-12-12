@@ -1,4 +1,5 @@
 import './style.css'
+import { changeTool, ToolbarLimit, type ToolChoice } from '../core/tools.ts'
 import { mergeRules } from '../core/sites.ts'
 import {
   ChevronDown,
@@ -40,10 +41,38 @@ const urls = {
 }
 let sample = 0
 async function main() {
+  function stabilizeControls(root: HTMLElement) {
+    for (const scope of root.querySelectorAll<HTMLElement>('section, aside, [data-tool]')) {
+      const id = scope.id || scope.dataset.tool || 'nav'
+      const controls = scope.querySelectorAll<HTMLElement>('select, button, textarea, input, a')
+      controls.forEach((control, i) => (control.dataset.at = id + '-' + i))
+    }
+  }
   let state = await loadSettings()
   const commands = await chrome.commands.getAll()
   let revision = 0
+  let writes = 0
+  let changes = 0
+  const drafts = new Map<string, { initial: string[]; text: string }>()
+  // Sync settings across tabs and the popup. Keep unsaved domain edits and
+  // their original revision so a later save can be merged inside the lock.
+  async function sync() {
+    const token = ++changes
+    if (writes) return
+    const next = await loadSettings()
+    if (token !== changes || writes || JSON.stringify(next) === JSON.stringify(state)) return
+    state = next
+    build()
+  }
+  chrome.storage.onChanged.addListener((delta, area) => {
+    if (area === 'local' && delta.settings) void sync().catch(fatal)
+  })
   function build() {
+    const active = document.activeElement
+    const focusKey = active instanceof HTMLElement ? active.dataset.at : undefined
+    const selection =
+      active instanceof HTMLTextAreaElement ? [active.selectionStart, active.selectionEnd] : null
+    const scroll = window.scrollY
     const t = view(state),
       locale = language(state)
     document.title = t('SelectCue settings', 'SelectCue 设置')
@@ -111,18 +140,26 @@ async function main() {
       )
     }
     async function save(
-      patch: Partial<Settings>,
+      patch: Parameters<typeof updateSettings>[0],
       mode: 'normal' | 'actions' | 'refresh' = 'normal',
       id?: Action,
     ) {
       const key = ++revision
+      writes++
       try {
+        const previous = state
         const next = await updateSettings(patch)
         if (key !== revision) return
         state = next
-        if (mode === 'refresh') build()
+        if (patch === defaultSettings) drafts.clear()
+        const external = Object.keys(next).some((raw) => {
+          const field = raw as keyof Settings
+          if (mode === 'actions' && (field === 'pinned' || field === 'hidden')) return false
+          if (typeof patch === 'object' && field in patch) return false
+          return JSON.stringify(previous[field]) !== JSON.stringify(next[field])
+        })
+        if (mode === 'refresh' || external) build()
         else {
-          view(state)
           showPreview()
           if (mode === 'actions') {
             renderTools()
@@ -132,9 +169,24 @@ async function main() {
                 ?.focus({ preventScroll: true })
           }
         }
-        notice(t('Saved locally', '已保存到本机'))
-      } catch {
-        notice(t('Could not save. Try again.', '保存失败，请重试。'), undefined, true)
+        notice(view(state)('Saved locally', '已保存到本机'))
+      } catch (e) {
+        if (key !== revision) return
+        state = await loadSettings()
+        build()
+        const message =
+          e instanceof ToolbarLimit
+            ? e.message === 'pins'
+              ? t('Pin up to two actions.', '最多可固定两个操作。')
+              : t(
+                  'Keep two of Copy, Clean, Save and Share visible.',
+                  '复制、清理、暂存和分享至少要保留两个。',
+                )
+            : t('Could not save. Try again.', '保存失败，请重试。')
+        notice(message, undefined, true)
+      } finally {
+        writes--
+        if (!writes) void sync().catch(fatal)
       }
     }
     const row = (label: string, control: HTMLElement, note?: string) => {
@@ -241,35 +293,8 @@ async function main() {
         ),
       ),
     )
-    function setTool(id: Action, value: string) {
-      const pinned = state.pinned.filter((a) => a !== id),
-        hidden = state.hidden.filter((a) => a !== id)
-      if (value === 'pin') pinned.push(id)
-      if (value === 'hide') hidden.push(id)
-      const next = { ...state, pinned, hidden }
-      if (
-        [
-          '12 km',
-          'https://example.com/',
-          'A'.repeat(1600),
-          'First paragraph.\n\nNext paragraph.',
-          'hello',
-          '12788',
-          'user@example.com',
-        ].some((text) => rank(text, next, locale).first.length < 2)
-      ) {
-        renderTools()
-        notice(
-          t(
-            'Keep at least two available actions for every selection type.',
-            '每类选区至少要保留两个可见操作。',
-          ),
-          undefined,
-          true,
-        )
-        return
-      }
-      void save({ pinned, hidden }, 'actions', id)
+    function setTool(id: Action, choice: ToolChoice) {
+      void save((latest) => changeTool(latest, id, choice), 'actions', id)
     }
     function renderTools() {
       toolList.replaceChildren()
@@ -289,13 +314,13 @@ async function main() {
           name,
           choices,
           pinIndex >= 0 ? 'pin' : state.hidden.includes(id) ? 'hide' : 'auto',
-          (v) => setTool(id, v),
+          (v) => setTool(id, v as ToolChoice),
         )
         const move =
           pinIndex >= 0 && state.pinned.length === 2
             ? button(
                 pinIndex === 0 ? t('Move down', '下移') : t('Move up', '上移'),
-                () => void save({ pinned: [...state.pinned].reverse() }, 'actions', id),
+                () => setTool(id, pinIndex === 0 ? 'down' : 'up'),
                 pinIndex === 0 ? ArrowDown : ArrowUp,
                 'square quiet',
                 true,
@@ -310,6 +335,7 @@ async function main() {
         tool.dataset.tool = id
         toolList.append(tool)
       }
+      stabilizeControls(toolList)
     }
     renderTools()
     showPreview()
@@ -391,8 +417,13 @@ async function main() {
       area.spellcheck = false
       area.autocomplete = 'off'
       area.placeholder = 'example.org\nnews.example.com'
-      let initial = state[key]
-      area.value = initial.join('\n')
+      const draft = drafts.get(key)
+      let initial = draft?.initial ?? state[key]
+      area.value = draft?.text ?? initial.join('\n')
+      area.addEventListener('input', () => {
+        if (area.value === initial.join('\n')) drafts.delete(key)
+        else drafts.set(key, { initial, text: area.value })
+      })
       area.setAttribute('aria-label', title)
       const info = el('span', 'small danger')
       info.setAttribute('role', 'alert')
@@ -413,13 +444,18 @@ async function main() {
             return
           }
           info.textContent = ''
+          const submitted = area.value
           apply.disabled = true
+          writes++
           try {
-            state = await updateSettings((latest) => ({
+            const saved = await updateSettings((latest) => ({
               [key]: mergeRules(initial, latest[key], list as string[]),
             }))
-            initial = state[key]
-            area.value = initial.join('\n')
+            initial = saved[key]
+            if (area.value === submitted) {
+              drafts.delete(key)
+              area.value = initial.join('\n')
+            } else drafts.set(key, { initial, text: area.value })
             notice(t('Site list saved', '站点规则已保存'))
           } catch {
             info.textContent = t(
@@ -427,7 +463,9 @@ async function main() {
               '保存失败，请检查 500 个域名的上限。',
             )
           } finally {
+            writes--
             apply.disabled = false
+            if (!writes) void sync().catch(fatal)
           }
         },
         undefined,
@@ -541,6 +579,14 @@ async function main() {
       el('p', 'version', 'SelectCue ' + chrome.runtime.getManifest().version),
     )
     app.replaceChildren(side, main)
+    stabilizeControls(app)
+    if (focusKey) {
+      const next = app.querySelector<HTMLElement>('[data-at="' + focusKey + '"]')
+      next?.focus({ preventScroll: true })
+      if (next instanceof HTMLTextAreaElement && selection)
+        next.setSelectionRange(selection[0], selection[1])
+    }
+    if (window.scrollY !== scroll) window.scrollTo({ top: scroll, behavior: 'instant' })
   }
   build()
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()

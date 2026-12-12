@@ -77,8 +77,14 @@ export function rank(text: string, settings: Settings, locale: Locale, inCode = 
     settings.target === 'auto' ? locale.split('-')[0] : settings.target.split('-')[0]
   const foreign = lang !== 'und' && lang.split('-')[0] !== preferred
   const dirty = cleanText(text) !== text
+  // Keep conversion accessible for ambiguous readings without making a
+  // compact date, issue number or “3D” look like an unambiguous calculation.
+  const ambiguous =
+    !inCode && /^(?:[23]D|#\d{3,4}|(?:[01]?\d|2[0-9]|3[01])\/(?:[01]?\d|2[0-9]|3[01]))$/.test(text)
   const priority: Record<Kind, Action[]> = {
-    value: ['convert', 'copy', 'search', 'save'],
+    value: ambiguous
+      ? ['copy', 'search', 'convert', 'save']
+      : ['convert', 'copy', 'search', 'save'],
     reference: ['open', 'sources', 'copy', 'save'],
     url: ['open', 'copy', 'save', 'search'],
     address: ['copy', 'save', 'share', 'search'],
@@ -100,7 +106,7 @@ export function rank(text: string, settings: Settings, locale: Locale, inCode = 
     if (a === 'open') return !!(ref || url)
     if (a === 'convert') return !!conversion
     if (a === 'define') return !!term || (kind === 'word' && lang === 'en' && !!dictionaryUrl(text))
-    if (a === 'summarize') return text.length >= 60
+    if (a === 'summarize') return text.length >= 60 && ['passage', 'phrase'].includes(kind)
     if (a === 'sources' || a === 'search') return text.length <= MAX_QUERY
     if (a === 'speak') return text.length <= 1000 && !['value', 'url', 'address'].includes(kind)
     if (a === 'translate' || a === 'explain') return !['url', 'address'].includes(kind)
@@ -108,8 +114,7 @@ export function rank(text: string, settings: Settings, locale: Locale, inCode = 
   }
   const all = [...new Set([...settings.pinned, ...order, ...actions])].filter(available)
   const eligible = all.filter((a) => !settings.hidden.includes(a))
-  // Reserve one button for overflow. If there are too few eligible actions
-  // honor the user's visibility choices rather than silently restoring them.
+  // Settings always leave at least two applicable commands. Reserve one slot for More.
   const first = eligible.slice(0, settings.actionCount - 1)
   const extra = all.filter((a) => !first.includes(a))
   return { kind, conversion, sourceLanguage: lang, href: ref ?? url, first, extra }

@@ -68,3 +68,18 @@ On December 12, 2026, Chrome 159.0.8154.59 on macOS arm64 was exercised using a 
 - Independent HTTPS requests to the public English endpoint for `example`, `attention` and `hello` returned entries that passed source and license checks. All three attributed English Wiktionary and CC BY-SA 3.0.
 - The browser produced the glossary equivalents of `open source` in Spanish and Simplified Chinese. A separate isolated-world invocation translated `注意力残留` into English via the local glossary. An unfamiliar passage returned the confirmation state before any model setup.
 - A 25-iteration local timing check on one repeated English paragraph totaling 18,460 UTF-16 units measured medians of 0.1 ms for the bounded language guess and 0.8 ms for extraction. These are observations on one machine and one synthetic input.
+
+#### Native translation check
+
+A clean profile on this test connection took about 19 minutes from confirmation to the first result. Installation time depends on the browser's component cache and the network. A first automation run hit the test harness's 180-second protocol timeout. A second run with a longer timeout completed. Keep the browser's component updater enabled and allow enough time for [download and initialization](https://developer.chrome.com/docs/ai/inform-users-of-model-download) when repeating this check.
+
+The test used two button clicks on a synthetic HTTPS origin, one to check the pair and one to confirm installation. Chrome reported download progress and all four examples below returned `provider: 'translator'`. Each input was outside the glossary.
+
+| Execution context                                        | Selected text                             | Observed output            |
+| -------------------------------------------------------- | ----------------------------------------- | -------------------------- |
+| Initial English-to-Chinese request                       | We read books to learn new things.        | 我们读书是为了学习新事物。 |
+| Page network emulated offline after setup                | My friend walks to school in the morning. | 我的朋友早上步行去学校。   |
+| Same offline page, reverse pair confirmed separately     | 春天的花开了。                            | Spring flowers bloom.      |
+| Isolated world on the same origin after returning online | The red apple is on the table.            | 红苹果在桌子上。           |
+
+Offline emulation applied to the page. It did not disable network access for the entire machine. The disposable profile was closed after verification. No model files are bundled with SelectCue. Read Chrome's [built-in AI availability and activation requirements](https://developer.chrome.com/docs/ai/get-started) before interpreting results on another device.

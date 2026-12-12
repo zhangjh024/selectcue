@@ -110,3 +110,15 @@ test('opener rules and search encoding preserve literal text', () => {
   assert.equal(queryURL('Google', '  ', 'en'), null)
   assert.equal(new URL(translateURL(q, 'zh')!).searchParams.get('text'), q)
 })
+test('handle common citation punctuation without rewriting embedded URL parentheses', () => {
+  assert.equal(primary('PMID 12345678'), 'https://pubmed.ncbi.nlm.nih.gov/12345678/')
+  assert.equal(primary('DOI：10.5555/abc。'), 'https://doi.org/10.5555/abc')
+  assert.equal(primary('arXiv:1706.03762 [cs.CL]'), 'https://arxiv.org/abs/1706.03762')
+  assert.equal(primary('（RFC 9110）'), 'https://www.rfc-editor.org/rfc/rfc9110.html')
+  assert.equal(
+    selectedLink('(https://example.org/wiki/Term_(book))'),
+    'https://example.org/wiki/Term_(book)',
+  )
+  assert.equal(selectedLink('https://example.org/path。'), 'https://example.org/path')
+  assert.equal(selectedLink('(javascript:alert(1))'), null)
+})

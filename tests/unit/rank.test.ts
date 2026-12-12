@@ -76,3 +76,45 @@ test('programming keywords alone do not turn natural language into code', () => 
   ])
     assert.equal(rank(words, defaultSettings, 'en').kind, 'code', words)
 })
+test('compact ambiguous values keep conversion accessible without taking over', () => {
+  for (const text of ['3D', '2D', '24/7', '12/25', '#1234']) {
+    const cue = rank(text, defaultSettings, 'en')
+    assert.notEqual(cue.first[0], 'convert')
+    assert.ok(cue.first.includes('convert'), text)
+  }
+  assert.equal(rank('#1234', defaultSettings, 'en', true).first[0], 'convert')
+  assert.equal(rank('24 / 7', defaultSettings, 'en').first[0], 'convert')
+})
+test('every saved toolbar keeps two useful actions and More at length boundaries', () => {
+  for (let mask = 0; mask < 16; mask++) {
+    const hidden = ['copy', 'share', 'save', 'clean'].filter((_, i) => mask & (1 << i))
+    const s = parseSettings({
+      hidden: [
+        ...hidden,
+        'search',
+        'open',
+        'sources',
+        'speak',
+        'translate',
+        'explain',
+        'convert',
+        'define',
+      ],
+      pinned: ['summarize'],
+    })
+    for (const n of [5, 35, 60, 301, 1001, 1500, 1501, 2000]) {
+      for (const text of [
+        'https://example.org/' + 'x'.repeat(n),
+        'a'.repeat(n) + '@b.com',
+        'a'.repeat(n),
+        '3'.repeat(n),
+      ]) {
+        const cue = rank(text, s, 'en')
+        assert.ok(cue.first.length >= 2 && cue.first.length <= 4)
+        assert.ok(cue.first.every((a) => !s.hidden.includes(a)))
+        if (['address', 'url', 'plain'].includes(cue.kind))
+          assert.ok(!cue.first.includes('summarize'))
+      }
+    }
+  }
+})
