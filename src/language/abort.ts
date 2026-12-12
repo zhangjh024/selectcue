@@ -1,10 +1,13 @@
 const MINUTE = 60_000
 
 /** Keep an active download alive while bounding stalled and slow requests. */
-export function modelDeadline(download: boolean) {
+export function modelDeadline(kind: 'request' | 'translation' | 'generation') {
+  const download = kind !== 'request'
+  // Summarizer and LanguageModel share a multi-GB component in Chrome.
+  const minutes = kind === 'generation' ? 180 : 60
   const controller = new AbortController()
   const expire = () => controller.abort(new DOMException('Local model timed out', 'TimeoutError'))
-  const absolute = setTimeout(expire, download ? 60 * MINUTE : 45_000)
+  const absolute = setTimeout(expire, download ? minutes * MINUTE : 45_000)
   let idle = download ? setTimeout(expire, 12 * MINUTE) : undefined
   let greatest = 0
   return {

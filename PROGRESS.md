@@ -45,3 +45,8 @@ Use the current branch, check Git status and recent commits, read the open gates
 - Added sentence-boundary recognition for values and citations. Kept original punctuation in copy and search. Validated the month, sequence and version for modern arXiv identifiers.
 - Added local JSON transfer between installations. Chrome tests covered a real downloaded file, invalid rows, cancellation, a simultaneous save, duplicate suppression, new encrypted records and undo. A separate test verifies all-or-nothing refusal of an import near the byte limit.
 - Distribution still needs a final clean build, a tag and public download verification. The Web Store handoff remains local.
+
+## 2026-12-12 · Real-world boundaries
+
+- On the same article, 4,137 characters in the page URL prevented all selection tools from appearing. Separated the page identity check from link handling. Retested through 6,541 characters, including an attribution link that keeps the article ID and drops tracking. Unicode section labels are covered.
+- A first-time Chrome model download was still at 25% after 16 minutes. Kept the 45-second ordinary request and 12-minute stall limits. A progressing, approved generative model can now take up to three hours. The language pack cap remains one hour. A Chrome check with a simulated component verified a copyable excerpt during setup, cancellation and a late response after dismissal. Native model validation is separate.

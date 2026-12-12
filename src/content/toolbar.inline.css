@@ -336,6 +336,9 @@ textarea:focus-visible {
 .olive:hover:not(:disabled) {
   background: var(--active);
 }
+.preview {
+  margin-top: 10px;
+}
 .note {
   font-size: 12px;
   line-height: 1.6;

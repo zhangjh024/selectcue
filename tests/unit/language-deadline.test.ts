@@ -8,7 +8,7 @@ const minute = 60_000
 
 test('ordinary calls retain a 45 second limit, even if a progress event arrives', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const deadline = modelDeadline(false)
+  const deadline = modelDeadline('request')
   t.mock.timers.tick(44_999)
   assert.equal(deadline.signal.aborted, false)
   deadline.progress(0.5)
@@ -19,7 +19,7 @@ test('ordinary calls retain a 45 second limit, even if a progress event arrives'
 
 test('a stalled model times out after twelve minutes without an increase', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const deadline = modelDeadline(true)
+  const deadline = modelDeadline('translation')
   t.mock.timers.tick(11 * minute)
   deadline.progress(0.4)
   t.mock.timers.tick(12 * minute - 1)
@@ -30,9 +30,9 @@ test('a stalled model times out after twelve minutes without an increase', (t) =
   deadline.dispose()
 })
 
-test('continuous progress cannot exceed the one-hour ceiling', (t) => {
+test('a language pack cannot exceed the one-hour ceiling', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const deadline = modelDeadline(true)
+  const deadline = modelDeadline('translation')
   for (let i = 1; i < 60; i++) {
     t.mock.timers.tick(minute)
     deadline.progress(i / 60)
@@ -43,14 +43,27 @@ test('continuous progress cannot exceed the one-hour ceiling', (t) => {
   deadline.dispose()
 })
 
+test('a progressing generative model can run past an hour, with a three-hour ceiling', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const deadline = modelDeadline('generation')
+  for (let i = 1; i < 18; i++) {
+    t.mock.timers.tick(10 * minute)
+    deadline.progress(i / 18)
+    assert.equal(deadline.signal.aborted, false)
+  }
+  t.mock.timers.tick(10 * minute)
+  assert.equal(deadline.signal.reason.name, 'TimeoutError')
+  deadline.dispose()
+})
+
 test('disposal clears both timers and a late event cannot reactivate them', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  for (const download of [true, false]) {
-    const deadline = modelDeadline(download)
+  for (const kind of ['request', 'translation', 'generation'] as const) {
+    const deadline = modelDeadline(kind)
     deadline.progress(0.1)
     deadline.dispose()
     deadline.progress(0.2)
-    t.mock.timers.tick(61 * minute)
+    t.mock.timers.tick(181 * minute)
     assert.equal(deadline.signal.aborted, false)
   }
 })

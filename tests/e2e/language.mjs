@@ -1,0 +1,77 @@
+// Deterministic component lifecycle checks on the extension's own practice page.
+// Only this throwaway page uses a simulated factory. No component is downloaded.
+import assert from 'node:assert/strict'
+import { shot, waitFor } from './harness.mjs'
+
+export async function run({ home, page, bar, act, dismiss, uiText, log }) {
+  const p = await page(home + 'welcome.html')
+  const passage =
+    'A stream flows into the lake. The lake feeds two rivers. People use the rivers for fishing.'
+  await p.waitForSelector('.samples')
+  await p.evaluate((text) => {
+    const sample = document.createElement('p')
+    sample.id = 'passage'
+    sample.textContent = text
+    document.querySelector('.samples').replaceChildren(sample)
+    globalThis.calls = { create: 0, destroyed: 0 }
+    Object.defineProperty(globalThis, 'Summarizer', {
+      configurable: true,
+      value: {
+        availability: async () => 'downloadable',
+        async create({ monitor, signal }) {
+          calls.create++
+          const events = new EventTarget()
+          monitor(events)
+          events.dispatchEvent(new ProgressEvent('downloadprogress', { loaded: 4, total: 10 }))
+          globalThis.operation = signal
+          await new Promise((resolve) => {
+            globalThis.finish = resolve
+          })
+          return {
+            summarize: async () => 'A simulated response.',
+            destroy() {
+              calls.destroyed++
+            },
+          }
+        },
+      },
+    })
+  }, passage)
+  const start = async () => {
+    const ui = await bar(p, '#passage', passage)
+    await act(ui, 'summarize')
+    await uiText(ui, '.panel', /several GB/)
+    const before = (await ui.inspect('.panel .prose')).text
+    assert.ok(passage.includes(before))
+    const previous = await p.evaluate(() => calls.create)
+    await ui.click('.panel .btn.block')
+    await uiText(ui, '.panel [role="status"]', /40%/)
+    assert.equal(await p.evaluate(() => calls.create), previous + 1)
+    assert.equal((await ui.inspect('.panel .preview .prose')).text, before)
+    await uiText(ui, '.preview .note', /Excerpt from your selection/)
+    await uiText(ui, '.preview button', /Copy/)
+    return ui
+  }
+  const first = await start()
+  assert.equal(await p.evaluate(() => calls.create), 1)
+  await shot(p, 'model-progress')
+  await dismiss(p, first)
+  assert.equal(await p.evaluate(() => operation.aborted), true)
+  await p.evaluate(() => finish())
+  await waitFor(
+    () => p.evaluate(() => calls.destroyed),
+    (n) => n === 1,
+  )
+  assert.equal(await p.$('[data-selectcue]'), null)
+  const second = await start()
+  await p.evaluate(() => finish())
+  await uiText(second, '.panel', /Generated on this device/)
+  assert.match((await second.inspect('.panel')).text, /A simulated response/)
+  assert.equal(await second.inspect('.panel .preview'), null)
+  assert.deepEqual(await p.evaluate(() => calls), { create: 2, destroyed: 2 })
+  await dismiss(p, second)
+  log(
+    'Simulated setup keeps a copyable excerpt, rejects stale results and releases both model sessions',
+  )
+  await p.close()
+}

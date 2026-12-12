@@ -124,6 +124,7 @@ try {
   const suites = process.argv.slice(2)
   for (const name of [
     'actions',
+    'language',
     'boundaries',
     'zoom',
     'preferences',

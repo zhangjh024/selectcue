@@ -23,6 +23,8 @@ export interface LanguageResult {
   /** Plain text only. For "download", this can already contain an offline excerpt. */
   text: string
   note?: string
+  /** Attribution to keep with an offline result during a confirmed model load. */
+  offlineLabel?: string
   /** A confirmed model load timed out. Offer a button, never an automatic retry. */
   retryDownload?: boolean
   source: string

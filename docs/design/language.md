@@ -32,7 +32,7 @@ Use `runLanguage(action, text, options)` from an explicit action on a secure pag
 4. A result of `aborted` is obsolete. A `busy`, `error` or `unsupported` result contains a localized explanation. Do not automatically retry through an online provider.
 5. If a confirmed load times out, `retryDownload` offers a manual retry for the same action and language pair. A local excerpt can remain visible beside this option. Retrying may restart the download. A dismissed panel, ordinary request timeout or unsupported pair does not offer this action.
 
-Inputs are bounded to 20,000 UTF-16 units per action and 1,000 for speech. Ordinary model requests have a 45-second deadline. After explicit download approval, the request can continue for up to one hour while Chrome reports progress. Twelve minutes without an increase in the reported fraction ends the request. Repeated or lower progress values leave the timer unchanged. Both timers are cleared on completion or cancellation.
+Inputs are bounded to 20,000 UTF-16 units per action and 1,000 for speech. Ordinary model requests have a 45-second deadline. On explicit approval, progressing language pack requests have a one-hour limit. A larger explanation or summary component can take up to three hours. If a local excerpt or glossary entry is available, it stays visible and copyable during setup. Twelve minutes without an increase in the reported fraction ends the request. Repeated or lower progress values leave the timer unchanged. Both timers are cleared on completion or cancellation.
 
 Cancellation discards obsolete output even if a browser operation ignores its signal. Each created model is destroyed after use, including sessions created after cancellation. An aborted UI request cannot guarantee cancellation of Chrome's shared component download.
 
@@ -101,7 +101,7 @@ Offline emulation applied to the page. It did not disable network access for the
 
 A clean installation with the original fixed 20-minute limit timed out during an active Chrome component download. Its last recorded 10% milestone was 70%. A second attempt with the revised deadline in the same test profile triggered the 12-minute idle limit. Chrome's Components page then showed TranslateKit at version `2025.11.24.0` and its English–Chinese component at `0.0.0.0`. A runtime alone does not establish that a pair is ready. A retry may require a fresh download.
 
-Tests with a simulated clock check that a 28-minute transfer with increasing progress can finish and that the deadline still interrupts stalled and hour-long attempts. They also check cancellation, delayed model creation, timer cleanup, manual retry and the ordinary 45-second path.
+Tests with a simulated clock check that a 28-minute transfer with increasing progress can finish and that the deadline still interrupts stalled and hour-long language pack attempts. The larger model can progress past an hour and still times out at three hours. They also check cancellation, delayed model creation, timer cleanup, manual retry and the ordinary 45-second path.
 
 #### Installed extension from first use to offline results
 

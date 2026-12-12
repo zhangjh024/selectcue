@@ -141,7 +141,13 @@ export async function runLanguage(
     if (match?.language === source) return localDefinition(match.term, source, options)
     if (action === 'define') return fail('unsupported', unavailable(options, action))
   }
-  const deadline = modelDeadline(options.allowDownload === true)
+  const deadline = modelDeadline(
+    options.allowDownload && action !== 'speak'
+      ? action === 'translate'
+        ? 'translation'
+        : 'generation'
+      : 'request',
+  )
   const signal = options.signal
     ? AbortSignal.any([options.signal, deadline.signal])
     : deadline.signal
@@ -261,6 +267,7 @@ export async function runLanguage(
         text: terms.length
           ? terms.map((term) => localDefinition(term, source, options).text).join('\n\n')
           : excerpt,
+        offlineLabel: label,
         note: download || retryDownload ? label + ' ' + note : label,
       }
     } else {

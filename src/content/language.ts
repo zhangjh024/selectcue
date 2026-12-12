@@ -4,6 +4,7 @@ import {
   suggestedTarget,
   dictionaryUrl,
   type LanguageAction,
+  type LanguageResult,
 } from '../language/index.ts'
 import { targets } from '../core/settings.ts'
 import { MAX_QUERY } from '../core/text.ts'
@@ -13,11 +14,18 @@ import { el, button, icon, langName, link, option, select, tools } from '../ui/d
 import type { Surface } from './surface.ts'
 import { search } from './search.ts'
 
+function wording(value: string) {
+  const body = el('div', value.length <= 26 ? 'em' : 'prose', value)
+  body.dir = 'auto'
+  return body
+}
+
 export async function languageAction(
   ui: Surface,
   action: LanguageAction,
   download = false,
   explicit = false,
+  preview?: Pick<LanguageResult, 'text' | 'offlineLabel'>,
 ) {
   const {
     tr: t,
@@ -42,9 +50,21 @@ export async function languageAction(
   const waiting = ui.note(download ? preparing : t('Working on this device…', '正在本机处理…'))
   waiting.setAttribute('role', 'status')
   const fallback = download && action === 'translate' && translateURL(text, target)
+  // Keep the offline result usable during a potentially long first setup.
+  const excerpt =
+    preview?.text && preview.offlineLabel
+      ? el(
+          'div',
+          'preview',
+          wording(preview.text),
+          ui.note(preview.offlineLabel),
+          ui.footer(ui.copyButton(preview.text)),
+        )
+      : null
   ui.draw(
     header,
     waiting,
+    excerpt,
     fallback
       ? link(
           t('Open in Google Translate', '在 Google 翻译中打开'),
@@ -102,11 +122,7 @@ export async function languageAction(
       })
       navigation = el('div', 'langs', from, icon(ArrowRight), to)
     }
-    if (result.text) {
-      const body = el('div', result.text.length <= 26 ? 'em' : 'prose', result.text)
-      body.dir = 'auto'
-      data.append(body)
-    }
+    if (result.text) data.append(wording(result.text))
     if (result.note) data.append(ui.note(result.note, result.status === 'error'))
     if (result.status === 'download' || result.retryDownload) {
       data.append(
@@ -116,7 +132,7 @@ export async function languageAction(
             : t('Load in Chrome', '允许 Chrome 加载'),
           () => {
             if (action === 'translate') ui.targetLanguage = actual
-            void languageAction(ui, action, true, true)
+            void languageAction(ui, action, true, true, result)
           },
           result.retryDownload ? RefreshCw : Download,
           'btn block',
