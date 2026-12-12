@@ -22,7 +22,7 @@ await writeFile(
   (await readFile('LICENSE', 'utf8')) + '\nLucide icons\n\n' + notice,
 )
 const entries = { worker: 'src/background/index.ts', content: 'src/content/index.ts' }
-for (const name of ['options', 'popup', 'panel', 'share'])
+for (const name of ['options', 'popup', 'panel', 'share', 'welcome'])
   entries[name] = 'src/' + name + '/index.ts'
 await build({
   entryPoints: entries,

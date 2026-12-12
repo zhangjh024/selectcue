@@ -16,7 +16,7 @@ for (const item of (await readdir(root, { recursive: true, withFileTypes: true }
   assert(item.isFile())
   const file = path.relative(root, path.join(item.parentPath, item.name)).split(path.sep).join('/')
   assert(
-    /^(?:manifest\.json|LICENSE\.txt|_locales\/(en|zh_CN)\/messages\.json|icons\/icon-\d+\.png|(?:worker|content)\.js|(?:popup|options|panel|share)\.(html|js|css))$/.test(
+    /^(?:manifest\.json|LICENSE\.txt|_locales\/(en|zh_CN)\/messages\.json|icons\/icon-\d+\.png|(?:worker|content)\.js|(?:popup|options|panel|share|welcome)\.(html|js|css))$/.test(
       file,
     ),
     'Unexpected release file ' + file,

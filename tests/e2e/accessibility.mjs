@@ -35,6 +35,7 @@ export async function run({ home, page, settings, seed, configure, bar, dismiss,
       clip,
     )
     for (const [name, width, height] of [
+      ['welcome', 1280, 800],
       ['options', 1260, 835],
       ['panel', 360, 760],
       ['popup', 332, 520],
@@ -75,7 +76,7 @@ export async function run({ home, page, settings, seed, configure, bar, dismiss,
   }
   if (issues.length) console.error(JSON.stringify(issues))
   assert.equal(issues.length, 0)
-  log('axe WCAG A/AA automated checks on all four extension pages, two languages and two themes')
+  log('axe WCAG A/AA automated checks on all five extension pages, two languages and two themes')
   await configure()
   const p = await page('/')
   const ui = await bar(p, '#words', 'attention residue')

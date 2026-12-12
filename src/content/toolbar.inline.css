@@ -1,5 +1,6 @@
 :host {
   all: initial !important;
+  zoom: var(--cue-zoom, 1) !important;
   position: fixed !important;
   inset: auto !important;
   left: var(--cue-x, 0) !important;
@@ -50,6 +51,7 @@
   box-sizing: border-box;
 }
 .surface {
+  --cue-width: calc(100vw - 16px);
   --ink: #20241f;
   --body: #42473e;
   --muted: #60695b;
@@ -69,7 +71,7 @@
   flex-direction: column;
   color: var(--ink);
   width: max-content;
-  max-width: calc(100vw - 16px);
+  max-width: var(--cue-width);
   isolation: isolate;
   color-scheme: light;
   letter-spacing: normal;
@@ -98,7 +100,7 @@
   flex-direction: column-reverse;
 }
 .surface:has(.panel:not([hidden])) {
-  min-width: min(348px, 100vw - 16px);
+  min-width: min(348px, var(--cue-width));
 }
 [hidden] {
   display: none !important;
@@ -351,6 +353,7 @@ textarea:focus-visible {
   letter-spacing: -0.02em;
   line-height: 1.4;
   white-space: pre-wrap;
+  text-wrap: balance;
 }
 .prose {
   font-size: 15px;
@@ -634,15 +637,22 @@ textarea {
     }
   }
 }
-@media (max-width: 320px) {
-  .bar button,
-  .bar button.iconOnly {
-    min-width: 24px;
-    padding-inline: 3px;
-  }
-  .panel {
-    padding-inline: 10px;
-  }
+.surface.tight .bar button,
+.surface.tight .bar button.iconOnly {
+  min-width: 24px;
+  padding-inline: 3px;
+}
+.surface.tight .panel {
+  padding-inline: 10px;
+}
+.surface.short .panel {
+  padding-block: 8px;
+}
+.surface.short .toast {
+  position: absolute;
+  bottom: 0;
+  max-height: 100%;
+  overflow: auto;
 }
 @media print {
   :host,

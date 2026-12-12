@@ -27,6 +27,7 @@ import {
   type Action,
   type Target,
 } from '../core/settings.ts'
+import { approved, consent, hasConsent, openWelcome, project, privacyURL } from '../core/consent.ts'
 import { loadSettings, updateSettings } from '../core/storage.ts'
 import { rank } from '../core/rank.ts'
 import { currencyCodes } from '../convert/index.ts'
@@ -35,10 +36,6 @@ import { button, el, icon, langName, link, option, select, tools, type Child } f
 
 const systemZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const zones = [...new Set(['UTC', systemZone, ...Intl.supportedValuesOf('timeZone')])]
-const urls = {
-  code: 'https://github.com/zhangjh024/selectcue',
-  privacy: 'https://github.com/zhangjh024/selectcue/blob/main/PRIVACY.md',
-}
 let sample = 0
 async function main() {
   function stabilizeControls(root: HTMLElement) {
@@ -49,6 +46,7 @@ async function main() {
     }
   }
   let state = await loadSettings()
+  let allowed = await hasConsent()
   const commands = await chrome.commands.getAll()
   let revision = 0
   let writes = 0
@@ -65,6 +63,10 @@ async function main() {
     build()
   }
   chrome.storage.onChanged.addListener((delta, area) => {
+    if (area === 'local' && delta.approval) {
+      allowed = approved(delta.approval.newValue)
+      build()
+    }
     if (area === 'local' && delta.settings) void sync().catch(fatal)
   })
   function build() {
@@ -248,11 +250,25 @@ async function main() {
     const general = section(
       'basics',
       anchors[0][1],
-      toggle(
-        t('Show actions on selected text', '启用划词工具栏'),
-        state.enabled,
-        (enabled) => void save({ enabled }),
-      ),
+      allowed
+        ? toggle(
+            t('Show actions on selected text', '启用划词工具栏'),
+            state.enabled,
+            (enabled) => void save({ enabled }),
+          )
+        : row(
+            t('Selection tools are off', '划词工具尚未开启'),
+            button(
+              t('Review and set up', '查看并设置'),
+              () => void openWelcome().catch(fatal),
+              Shield,
+              'lime',
+            ),
+            t(
+              'Review site access to turn on selection handling.',
+              '请查看网页使用授权后再启用划词。',
+            ),
+          ),
       row(
         t('Trigger', '触发方式'),
         segmented(
@@ -552,8 +568,39 @@ async function main() {
       el(
         'div',
         'inline',
-        link(t('Privacy policy', '隐私说明'), urls.privacy, '', Shield),
-        link('GitHub', urls.code, '', ExternalLink),
+        link(t('Privacy policy', '隐私说明'), privacyURL, '', Shield),
+        link('GitHub', project, '', ExternalLink),
+        button(
+          allowed
+            ? t('Withdraw site consent', '撤回网页使用授权')
+            : t('Review and enable', '查看并启用'),
+          () => {
+            if (!allowed) return void openWelcome().catch(fatal)
+            const d = dialog(
+              t('Turn off selection tools?', '要关闭划词工具吗？'),
+              t,
+              el(
+                'p',
+                '',
+                t(
+                  'This stops selection handling in all tabs. Your saved clips and preferences stay on this device. You can enable the tools again from the popup.',
+                  '所有标签页都将停止处理选文。已暂存的内容和设置仍保留在本机，之后可在扩展弹窗中重新启用。',
+                ),
+              ),
+              button(
+                t('Withdraw consent', '撤回授权'),
+                () => {
+                  d.close()
+                  void consent(false).catch(fatal)
+                },
+                undefined,
+                'danger soft',
+              ),
+            )
+          },
+          Shield,
+          allowed ? 'danger' : 'lime',
+        ),
       ),
     )
     main.append(

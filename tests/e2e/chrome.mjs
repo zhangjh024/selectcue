@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { records } from './records.mjs'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-const { browser, extension, home } = await launch()
+const { browser, extension, home } = await launch(undefined, undefined, false)
 const { origin, stop } = await fixture()
 const report = {
   chrome: await browser.version(),
@@ -120,8 +120,17 @@ try {
   for (const name of ['show-actions', 'open-clips'])
     assert.ok(commands.some((c) => c.name === name))
   log('MV3 installed with storage and sidePanel. Both commands registered')
+  await (await import('./consent.mjs')).run(context)
   const suites = process.argv.slice(2)
-  for (const name of ['actions', 'boundaries', 'preferences', 'clips', 'cards', 'accessibility']) {
+  for (const name of [
+    'actions',
+    'boundaries',
+    'zoom',
+    'preferences',
+    'clips',
+    'cards',
+    'accessibility',
+  ]) {
     if (suites.length && !suites.includes(name)) continue
     await configure()
     console.log('Checking ' + name)

@@ -4,11 +4,29 @@ import { selectAll, writeText } from '../ui/clipboard.ts'
 import type { Settings, Action, Locale } from '../core/settings.ts'
 import type { Excerpt } from '../core/text.ts'
 import type { Cues } from '../core/rank.ts'
-import { position, type Bounds } from '../core/position.ts'
+import { intersect, position, type Bounds } from '../core/position.ts'
 import css from './toolbar.inline.css'
 import { request } from '../core/bridge.ts'
 
 type Route = Action | 'more' | 'formats' | 'manual'
+
+function parent(node: Node): Node | null {
+  if (node instanceof ShadowRoot) return node.host
+  if (node instanceof Element || node instanceof Text) return node.assignedSlot ?? node.parentNode
+  return node.parentNode
+}
+
+function pageZoom(mount: Element) {
+  if (mount.currentCSSZoom) return mount.currentCSSZoom
+  // Early Chrome versions lack currentCSSZoom. A dialog can sit inside
+  // several zoomed containers, while the usual mount is just the root.
+  let scale = 1
+  for (let n: Node | null = mount; n; n = parent(n)) {
+    if (n instanceof Element) scale *= Number(getComputedStyle(n).zoom) || 1
+  }
+  return scale
+}
+
 export class Surface {
   readonly host = el('div')
   readonly root = this.host.attachShadow({ mode: 'closed' })
@@ -26,6 +44,8 @@ export class Surface {
   private keyboard = false
   private originalFocus = document.activeElement
   private observer = new ResizeObserver(() => this.schedule())
+  private changes = new MutationObserver(() => this.schedule())
+  private clips: { element: Element; x: boolean; y: boolean }[] = []
   private readonly href = location.href
   translation = ''
   sourceLanguage: string
@@ -99,11 +119,14 @@ export class Surface {
     }
     this.updateButtons()
     this.body.addEventListener('mousedown', (e) => {
+      e.stopPropagation()
       if ((e.target as Element).closest('button,a')) e.preventDefault()
     })
     this.body.addEventListener('keydown', (e) => this.onKey(e))
-    this.body.addEventListener('keyup', (e) => e.stopPropagation())
-    this.body.addEventListener('click', (e) => e.stopPropagation())
+    // Keep a toolbar press from dismissing a page's click-outside drawer.
+    // Only stop bubbling inside our own surface. Page capture still runs.
+    for (const type of ['keyup', 'pointerdown', 'pointerup', 'mouseup', 'click'])
+      this.body.addEventListener(type, (e) => e.stopPropagation())
     this.bar.addEventListener('focusin', (e) => {
       const i = this.buttons.indexOf(e.target as HTMLButtonElement)
       if (i !== -1) {
@@ -130,7 +153,7 @@ export class Surface {
   contains(event: Event) {
     return event.target === this.host || event.composedPath().includes(this.host)
   }
-  show(keyboard: boolean, dialog?: HTMLDialogElement) {
+  show(keyboard: boolean, dialog?: HTMLDialogElement, source?: Node) {
     this.keyboard = keyboard
     // A modal dialog makes nodes outside it inert, including top-layer popovers.
     // Mount within the active dialog so clicks can't fall through to page controls.
@@ -142,14 +165,36 @@ export class Surface {
     } catch {
       this.host.removeAttribute('popover')
     }
-    this.observer.observe(this.body)
-    this.updatePosition()
     const opt = { signal: this.lifetime.signal, passive: true }
     const relay = () => this.schedule()
+    this.observer.observe(this.body)
+    this.observer.observe(document.documentElement)
+    if (document.body) this.observer.observe(document.body)
+    // Virtual lists can replace the selected node without a selectionchange
+    // or resize. Watch just its ancestor chain, never a page-wide subtree.
+    const watch = { childList: true, attributeFilter: ['class', 'style', 'hidden'] }
+    let fixed = false
+    for (let n: Node | null = source ?? null; n; n = parent(n)) {
+      if (n instanceof Text) this.changes.observe(n, { characterData: true })
+      else if (n instanceof Element || n instanceof ShadowRoot) this.changes.observe(n, watch)
+      // Document listeners cannot see scroll events inside shadow trees.
+      if (n instanceof ShadowRoot) n.addEventListener('scroll', relay, { ...opt, capture: true })
+      if (fixed || !(n instanceof Element) || n === document.body || n === document.documentElement)
+        continue
+      const style = getComputedStyle(n)
+      const x = style.overflowX !== 'visible',
+        y = style.overflowY !== 'visible'
+      if ((x || y) && style.display !== 'contents' && style.display !== 'inline') {
+        this.clips.push({ element: n, x, y })
+        this.observer.observe(n)
+      }
+      if (n === dialog || style.position === 'fixed') fixed = true
+    }
     document.addEventListener('scroll', relay, { ...opt, capture: true })
     window.addEventListener('resize', relay, opt)
     window.visualViewport?.addEventListener('resize', relay, opt)
     window.visualViewport?.addEventListener('scroll', relay, opt)
+    this.updatePosition()
     if (keyboard) this.focusBar()
   }
   private click(key: Route) {
@@ -199,7 +244,10 @@ export class Surface {
   }
   focusBar() {
     this.updateButtons()
-    this.buttons[this.focused]?.focus({ preventScroll: true })
+    const target = this.bar.hidden
+      ? this.panel.querySelector<HTMLElement>('.close')
+      : this.buttons[this.focused]
+    target?.focus({ preventScroll: true })
   }
   schedule() {
     if (this.frame || !this.alive) return
@@ -210,7 +258,11 @@ export class Surface {
   }
   updatePosition() {
     if (!this.alive) return
-    const bounds = this.anchor()
+    let bounds = this.anchor()
+    for (const { element, x, y } of this.clips) {
+      if (!bounds) break
+      bounds = intersect(bounds, element.getBoundingClientRect(), x, y)
+    }
     const vv = window.visualViewport
     const left = vv?.offsetLeft ?? 0,
       top = vv?.offsetTop ?? 0
@@ -230,14 +282,26 @@ export class Surface {
       this.close()
       return
     }
-    const barHeight = this.bar.offsetHeight
+    // Client rects already include ancestor CSS zoom. Undo it only for the
+    // toolbar host, keeping browser zoom and the visual viewport independent.
+    const scale = pageZoom(this.host.parentElement ?? document.documentElement)
+    this.host.style.setProperty('--cue-zoom', String(1 / scale), 'important')
     this.bar.classList.toggle('narrow', width < 450)
-    this.body.style.maxWidth = Math.max(80, width - 16) + 'px'
+    this.body.classList.toggle('tight', width <= 320)
+    this.body.style.setProperty('--cue-width', width - 16 + 'px')
+    // A short iframe may have room for just one row. Show the scrollable
+    // details in place of the toolbar, with Close returning to its actions.
+    const short = height < 145
+    const replaceBar = short && !this.panel.hidden
+    const moveFocus = replaceBar && this.bar.contains(this.root.activeElement)
+    this.body.classList.toggle('short', short)
+    this.bar.hidden = replaceBar
+    const barHeight = this.bar.offsetHeight
+    const gap = replaceBar ? 0 : 7
+    const limit = short ? height - 16 : Math.min(480, height * 0.7)
     // Measure natural height so a scroll near either edge does not oscillate.
-    const panelHeight = this.panel.hidden
-      ? 0
-      : Math.min(this.panel.scrollHeight + 2, 480, height * 0.7) + 7
-    const toastHeight = this.status.childElementCount ? this.status.offsetHeight + 7 : 0
+    const panelHeight = this.panel.hidden ? 0 : Math.min(this.panel.scrollHeight + 2, limit) + gap
+    const toastHeight = !short && this.status.childElementCount ? this.status.offsetHeight + 7 : 0
     const pos = position(
       bounds,
       { left, top, right: left + width, bottom: top + height },
@@ -247,9 +311,10 @@ export class Surface {
     )
     this.body.classList.toggle('up', pos.flip)
     this.panel.style.maxHeight =
-      Math.max(40, Math.min(height * 0.7, 480, pos.maxHeight - barHeight - toastHeight - 7)) + 'px'
+      Math.max(40, Math.min(limit, pos.maxHeight - barHeight - toastHeight - gap)) + 'px'
     this.host.style.setProperty('--cue-x', Math.round(pos.left) + 'px', 'important')
     this.host.style.setProperty('--cue-y', Math.round(pos.top) + 'px', 'important')
+    if (moveFocus) this.focusBar()
   }
   start(route: Route | null) {
     this.task.abort()
@@ -304,6 +369,7 @@ export class Surface {
     clearTimeout(this.timer)
     cancelAnimationFrame(this.frame)
     this.observer.disconnect()
+    this.changes.disconnect()
     this.host.remove()
     if (restore instanceof HTMLElement && restore.isConnected && restore !== document.body)
       restore.focus({ preventScroll: true })

@@ -41,7 +41,12 @@ export async function fixture() {
   const origin = 'http://127.0.0.1:' + server.address().port
   return { origin, stop: () => server.close() }
 }
-export async function launch(dir = process.env.EXTENSION_DIR || 'dist', userDataDir) {
+export async function launch(
+  dir = process.env.EXTENSION_DIR || 'dist',
+  userDataDir,
+  setup = !userDataDir,
+  localOnly = false,
+) {
   await mkdir(out, { recursive: true })
   const browser = await puppeteer.launch({
     ...(process.env.CHROME_PATH
@@ -53,18 +58,42 @@ export async function launch(dir = process.env.EXTENSION_DIR || 'dist', userData
     protocolTimeout: 30_000,
     headless: process.env.HEADED !== '1',
     defaultViewport: { width: 1280, height: 800, deviceScaleFactor: 1 },
-    args: ['--no-first-run', '--no-default-browser-check', '--lang=en-US'],
+    args: [
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--lang=en-US',
+      ...(localOnly
+        ? [
+            '--no-proxy-server',
+            '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
+          ]
+        : []),
+    ],
   })
   try {
     const extension = await browser.installExtension(path.resolve(dir))
     assert.ok(extension.enabled)
     const home = 'chrome-extension://' + extension.id + '/'
     console.log(await browser.version(), extension.name, extension.version)
+    if (setup) {
+      const welcome = await welcomePage(browser, home)
+      await welcome.click('#accept')
+      await welcome.waitForSelector('.ready', { timeout: 6000 })
+      await welcome.close()
+    }
     return { browser, home, extension }
   } catch (e) {
     await browser.close()
     throw e
   }
+}
+export async function welcomePage(browser, home) {
+  const target = await browser.waitForTarget((t) => t.url() === home + 'welcome.html', {
+    timeout: 7000,
+  })
+  const page = await target.page()
+  await page.waitForSelector('#accept', { timeout: 6000 })
+  return page
 }
 export async function waitFor(read, expect, timeout = 4000) {
   const until = Date.now() + timeout

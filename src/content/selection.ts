@@ -1,3 +1,4 @@
+import { isPractice, practice } from '../core/consent.ts'
 import { looksPrivate, rank } from '../core/rank.ts'
 import { MAX_TEXT, sourceTitle, sourceURL } from '../core/text.ts'
 import { language } from '../core/settings.ts'
@@ -80,10 +81,12 @@ function snapshot(sel: Selection | null, manual: boolean) {
   const text = sel.toString().trim()
   if (!text || text.length > MAX_TEXT) return null
   if (!manual && looksPrivate(text)) return null
-  const url = sourceURL(location.href)
+  const demo = isPractice(location.href)
+  if (demo && !document.querySelector('.samples')?.contains(r.commonAncestorContainer)) return null
+  const url = demo ? practice : sourceURL(location.href)
   if (!url) return null
   const range = r.cloneRange()
-  const excerpt = { text, title: sourceTitle(document.title), url }
+  const excerpt = { text, title: demo ? 'SelectCue · Try it' : sourceTitle(document.title), url }
   const code = isCode(sel.anchorNode) && isCode(sel.focusNode)
   return { range, excerpt, code, dialog: modalAncestor(sel.anchorNode) }
 }
@@ -150,7 +153,7 @@ export function init() {
           },
         )
         ui = surface
-        surface.show(manual, dialog)
+        surface.show(manual, dialog, range.commonAncestorContainer)
       } catch {
         // An update can invalidate the isolated world while the selection is pending.
         dismiss()
@@ -267,11 +270,14 @@ export function init() {
   document.addEventListener(
     'selectionchange',
     () => {
-      if (!ui || gesture || ui.inFocus) return
+      if (!ui || gesture) return
+      // A page can replace the selected node while a result has focus. The
+      // saved live range still tells us whether its anchor has disappeared.
+      if (ui.inFocus) return ui.schedule()
       const root = recentRoot?.deref()
       const sel = selectionFrom(root?.isConnected ? [root] : undefined)
       if (sel?.anchorNode?.getRootNode() === ui.root || sel?.anchorNode === ui.host) return
-      if (sel?.isCollapsed && ui.active) return
+      if (sel?.isCollapsed && ui.active) return ui.schedule()
       if (sel?.isCollapsed || sel?.toString().trim() !== ui.excerpt.text) dismiss()
     },
     options,
@@ -300,7 +306,11 @@ export function init() {
   window.addEventListener('beforeprint', dismiss, options)
   if ('navigation' in window)
     (window.navigation as EventTarget).addEventListener('navigate', dismiss, options)
-  chrome.runtime.onMessage.addListener((message, sender, send) => {
+  const receive: Parameters<typeof chrome.runtime.onMessage.addListener>[0] = (
+    message,
+    sender,
+    send,
+  ) => {
     if (sender.id !== chrome.runtime.id) return
     if (message?.cue === 'site') {
       send(location.hostname)
@@ -311,5 +321,11 @@ export function init() {
       else activate(true)
     }
     if (message?.cue === 'dismiss') dismiss()
-  })
+  }
+  chrome.runtime.onMessage.addListener(receive)
+  return () => {
+    dismiss()
+    lifetime.abort()
+    chrome.runtime.onMessage.removeListener(receive)
+  }
 }

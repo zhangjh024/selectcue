@@ -4,6 +4,16 @@ export interface Bounds {
   top: number
   bottom: number
 }
+
+/** A range's client rect includes text clipped by a scroll container. */
+export function intersect(anchor: Bounds, clip: Bounds, x = true, y = true): Bounds | null {
+  const left = x ? Math.max(anchor.left, clip.left) : anchor.left
+  const right = x ? Math.min(anchor.right, clip.right) : anchor.right
+  const top = y ? Math.max(anchor.top, clip.top) : anchor.top
+  const bottom = y ? Math.min(anchor.bottom, clip.bottom) : anchor.bottom
+  return left < right && top < bottom ? { left, right, top, bottom } : null
+}
+
 export function position(
   anchor: Bounds,
   viewport: Bounds,

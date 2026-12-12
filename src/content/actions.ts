@@ -9,6 +9,7 @@ import {
   ExternalLink,
 } from 'lucide'
 import { button, el, icon, link, tools, formatLabels, select, option } from '../ui/dom.ts'
+import { isPractice } from '../core/consent.ts'
 import { formats, formatClip, compact } from '../core/text.ts'
 import { type Action, currencyFor } from '../core/settings.ts'
 import { CueError, request } from '../core/bridge.ts'
@@ -102,7 +103,8 @@ function more(ui: Surface) {
     list,
     ui.footer(
       button(t('Clips', '暂存夹'), () => void ui.openPanel(), Layers, 'olive'),
-      button(t('Pause site', '停用本站'), () => void go('pauseSite'), Pause, 'quiet'),
+      !isPractice(location.href) &&
+        button(t('Pause site', '停用本站'), () => void go('pauseSite'), Pause, 'quiet'),
       button(t('Settings', '设置'), () => void go('options'), Settings2, 'quiet'),
     ),
   )

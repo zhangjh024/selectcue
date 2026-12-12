@@ -1,5 +1,6 @@
 import './style.css'
 import { Settings2, Layers, LockKeyhole, ArrowRight, Globe, Keyboard } from 'lucide'
+import { hasConsent, openWelcome } from '../core/consent.ts'
 import { toggleSite } from '../core/sites.ts'
 import { isEnabled, matchesSite } from '../core/settings.ts'
 import { loadClips, loadSettings, updateSettings } from '../core/storage.ts'
@@ -7,9 +8,43 @@ import { button, el, icon } from '../ui/dom.ts'
 import { app, brand, fatal, view, toggle, triggers, segmented, notice } from '../ui/page.ts'
 
 async function main() {
-  const [s, list, tabs, commands] = await Promise.all([
+  if (!(await hasConsent())) {
+    const t = view(await loadSettings())
+    app.replaceChildren(
+      el('header', 'row', brand()),
+      el(
+        'section',
+        'box',
+        el('h2', '', t('Selection tools are off', '划词工具尚未开启')),
+        el(
+          'p',
+          'quiet',
+          t(
+            'Review how SelectCue uses your selections before enabling it on websites.',
+            '请先了解 SelectCue 如何处理选文，再决定是否在网页上启用。',
+          ),
+        ),
+        button(
+          t('Review and set up', '查看并设置'),
+          () =>
+            void openWelcome()
+              .then(() => window.close())
+              .catch(fatal),
+          ArrowRight,
+          'lime setup',
+        ),
+        button(
+          t('Settings', '设置'),
+          () => void chrome.runtime.openOptionsPage().catch(fatal),
+          Settings2,
+          'soft',
+        ),
+      ),
+    )
+    return
+  }
+  const [s, tabs, commands] = await Promise.all([
     loadSettings(),
-    loadClips(),
     chrome.tabs.query({ active: true, currentWindow: true }),
     chrome.commands.getAll(),
   ])
@@ -102,7 +137,17 @@ async function main() {
     Layers,
     'primary clips',
   )
-  clips.append(el('span', 'total', String(list.length)), icon(ArrowRight))
+  const total = el('span', 'total')
+  total.hidden = true
+  clips.append(total, icon(ArrowRight))
+  // Site controls should not wait for a large collection to decrypt. Keep
+  // access to the panel and its recovery message if clips cannot be opened.
+  void loadClips()
+    .then((list) => {
+      total.textContent = String(list.length)
+      total.hidden = false
+    })
+    .catch(() => {})
   app.replaceChildren(
     el(
       'header',

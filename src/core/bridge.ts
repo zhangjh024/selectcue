@@ -11,6 +11,7 @@ export interface QueryDraft {
   scoped: boolean
 }
 interface Messages {
+  approved: [null, boolean]
   edit: [Omit<QueryDraft, 'site'>, null]
   settings: [null, Settings | null]
   setEngine: [Engine, null]

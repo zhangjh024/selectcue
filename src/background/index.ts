@@ -8,6 +8,7 @@ import {
   updateSettings,
 } from '../core/storage.ts'
 import { engines, type Settings, isEnabled } from '../core/settings.ts'
+import { approved, hasConsent, openWelcome, isPractice, practice } from '../core/consent.ts'
 import { toggleSite } from '../core/sites.ts'
 import { webURL, MAX_QUERY } from '../core/text.ts'
 import { lookup, preview, rates } from './online.ts'
@@ -19,8 +20,16 @@ async function protectStorage() {
     console.warn('SelectCue could not restrict local storage access.')
   }
 }
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(({ reason }) => {
   void protectStorage()
+  if (reason === 'install')
+    void hasConsent()
+      .then((ready) => {
+        if (!ready) return openWelcome()
+      })
+      .catch(() => {
+        /* The action popup also offers the welcome page. */
+      })
 })
 chrome.runtime.onStartup.addListener(() => {
   void protectStorage()
@@ -28,6 +37,7 @@ chrome.runtime.onStartup.addListener(() => {
 type Sender = chrome.runtime.MessageSender
 async function preferences(host: string, sender: Sender) {
   const s = await loadSettings()
+  if (isPractice(sender.url)) return { ...s, trigger: 'auto' as const, exclude: [], include: [] }
   if (!isEnabled(s, host)) return null
   if (sender.frameId !== 0 && sender.tab?.id !== undefined) {
     // Both the frame and its top-level site must permit activation.
@@ -41,8 +51,15 @@ async function preferences(host: string, sender: Sender) {
   return { ...s, include: [], exclude: [] }
 }
 async function handle(m: Message, sender: Sender): Promise<Result<Kind>> {
+  if (m.kind === 'approved') return hasConsent()
+  // The side panel must open synchronously in the click task, even on
+  // a cold worker. Panel management remains available after withdrawal.
+  if (m.kind !== 'edit' && m.kind !== 'panel' && !(await hasConsent()))
+    throw new CueError('disabled')
   const tab = sender.tab
-  const host = sender.url ? webURL(sender.url)?.hostname : null
+  const host = isPractice(sender.url)
+    ? new URL(practice).hostname
+    : sender.url && webURL(sender.url)?.hostname
   if (!tab || !host || tab.incognito) throw new CueError('invalid')
   if (m.kind === 'edit') {
     const draft = m.payload
@@ -59,7 +76,7 @@ async function handle(m: Message, sender: Sender): Promise<Result<Kind>> {
     } catch {
       fallback = true
     }
-    if (!(await preferences(host, sender))) throw new CueError('disabled')
+    if (!(await hasConsent()) || !(await preferences(host, sender))) throw new CueError('disabled')
     // A fallback tab consumes only its own draft. Existing panel tabs must
     // never pick up a later query or observe another window's selection.
     const key = fallback ? 'edit-' + crypto.randomUUID() : 'query-' + tab.windowId
@@ -104,6 +121,7 @@ async function handle(m: Message, sender: Sender): Promise<Result<Kind>> {
       await updateSettings({ engine: m.payload })
       return null
     case 'pauseSite':
+      if (isPractice(sender.url)) throw new CueError('invalid')
       await updateSettings((s) => toggleSite(s, host, false))
       return null
     case 'save':
@@ -157,8 +175,23 @@ chrome.commands.onCommand.addListener((name, tab) => {
   })()
 })
 
+async function notifyTabs(message: { cue: 'approval'; active: boolean } | { cue: 'dismiss' }) {
+  const tabs = await chrome.tabs.query({})
+  await Promise.allSettled(
+    tabs
+      .filter((t) => t.id !== undefined && !t.incognito)
+      .map((t) => chrome.tabs.sendMessage(t.id!, message)),
+  )
+}
+
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !changes.settings) return
+  if (area !== 'local') return
+  if (changes.approval) {
+    const active = approved(changes.approval.newValue)
+    void notifyTabs({ cue: 'approval', active }).catch(() => {})
+    if (!active) void chrome.storage.session.clear().catch(() => {})
+  }
+  if (!changes.settings) return
   const { oldValue, newValue } = changes.settings
   const important = (p: Settings) => {
     return [
@@ -182,12 +215,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
       // Close stale surfaces if the current site rules cannot be read.
     }
     try {
-      const tabs = await chrome.tabs.query({ active: true })
-      await Promise.allSettled(
-        tabs
-          .filter((t) => t.id !== undefined && !t.incognito)
-          .map((t) => chrome.tabs.sendMessage(t.id!, { cue: 'dismiss' })),
-      )
+      await notifyTabs({ cue: 'dismiss' })
     } catch {
       /* Window closed during a preference change. */
     }

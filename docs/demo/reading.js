@@ -1,3 +1,4 @@
+import { landscape } from './landscape.js'
 // All three short practice essays are original. Use the arrows to change
 // articles, drag over a term, a measurement or a source identifier, then try
 // saving a sentence from each essay to the same collection.

@@ -1,5 +1,5 @@
 // Reproducible, hand-composed cover illustrations. No network assets.
-function landscape(canvas, n) {
+export function landscape(canvas, n) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true }),
     w = canvas.width,
     h = canvas.height
