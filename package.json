@@ -9,6 +9,8 @@
     "node": ">=22.14"
   },
   "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "screenshots": "npm run build && node scripts/screenshots.mjs",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/unit/*.test.ts",
