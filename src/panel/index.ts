@@ -14,21 +14,11 @@ import {
   CheckCheck,
   FilterX,
 } from 'lucide'
-import {
-  button,
-  el,
-  link,
-  local,
-  select,
-  option,
-  icon,
-  formatLabels,
-  type Label,
-} from '../ui/dom.ts'
+import { button, el, link, select, option, icon, formatLabels, type Label } from '../ui/dom.ts'
 import { app, view, notice, fatal, copy, brand, dialog } from '../ui/page.ts'
 import { loadSettings, loadClips, restoreClips, deleteClips, openCard } from '../core/storage.ts'
 import { combine, compact, formatClip, formats, type Format, type Clip } from '../core/text.ts'
-import { language, parseSettings } from '../core/settings.ts'
+import { language } from '../core/settings.ts'
 
 function exportFile(items: Clip[], type: string) {
   const data =
@@ -461,15 +451,19 @@ async function main() {
   })
   patchText()
   app.replaceChildren(toolbar, body, bar)
+  let settingsRevision = 0
+  async function refreshPreferences() {
+    const token = ++settingsRevision
+    const next = await loadSettings()
+    if (token !== settingsRevision) return
+    locale = language(next)
+    t = view(next)
+    patchText()
+    renderList(true)
+  }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return
-    if (changes.settings) {
-      locale = language(parseSettings(changes.settings.newValue))
-      t = local(locale)
-      view(parseSettings(changes.settings.newValue))
-      patchText()
-      renderList(true)
-    }
+    if (changes.settings) void refreshPreferences().catch(fatal)
     if (changes.clips) void refresh().catch(fatal)
   })
   await refresh()

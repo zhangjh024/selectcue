@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { delay, shot } from './harness.mjs'
 import assert from 'node:assert/strict'
 
-export async function run({ home, page, settings, configure, bar, dismiss, log }) {
+export async function run({ home, page, settings, seed, configure, bar, dismiss, log }) {
   const axe = await readFile(
     new URL('../../node_modules/axe-core/axe.min.js', import.meta.url),
     'utf8',
@@ -15,7 +15,7 @@ export async function run({ home, page, settings, configure, bar, dismiss, log }
     id: randomUUID(),
     created: Date.now(),
   }
-  await settings.evaluate(async (clip) => chrome.storage.local.set({ clips: [clip] }), clip)
+  await seed({ clips: [clip] })
   const issues = []
   for (const [locale, theme] of [
     ['en', 'light'],

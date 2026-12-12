@@ -12,10 +12,15 @@ import {
   type Draft,
 } from './text.ts'
 import { CueError } from './bridge.ts'
+import { seal, unseal, LockedRecord } from './vault.ts'
+
+export async function decodeSettings(value: unknown): Promise<Settings> {
+  return parseSettings(await unseal('settings', value))
+}
 
 export async function loadSettings(): Promise<Settings> {
   const data = await chrome.storage.local.get('settings')
-  return parseSettings(data.settings)
+  return decodeSettings(data.settings)
 }
 export function updateSettings(
   patch: Partial<Settings> | ((prev: Settings) => Partial<Settings>),
@@ -23,13 +28,15 @@ export function updateSettings(
   return navigator.locks.request('selectcue-settings', async () => {
     const prev = await loadSettings()
     const next = parseSettings({ ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) })
-    await chrome.storage.local.set({ settings: next })
+    await chrome.storage.local.set({ settings: await seal('settings', next) })
     return next
   })
 }
 export async function loadClips(): Promise<Clip[]> {
-  const { clips } = await chrome.storage.local.get('clips')
-  if (!Array.isArray(clips)) return []
+  const raw = (await chrome.storage.local.get('clips')).clips
+  if (raw === undefined) return []
+  const clips = await unseal('clips', raw)
+  if (!Array.isArray(clips)) throw new LockedRecord()
   return clips.filter(
     (c): c is Clip =>
       typeof c?.id === 'string' &&
@@ -37,6 +44,13 @@ export async function loadClips(): Promise<Clip[]> {
       Number.isFinite(new Date(c.created).getTime()) &&
       validExcerpt(c),
   )
+}
+async function storeClips(clips: Clip[], removing = false) {
+  const value = await seal('clips', clips)
+  // Leave headroom for two full domain lists, preferences and the ECB cache.
+  // Deletes must remain possible even if a newer version lowers this limit.
+  if (!removing && value.body.length > 9 * 1024 * 1024) throw new CueError('full')
+  await chrome.storage.local.set({ clips: value })
 }
 function checked(c: Excerpt) {
   if (!validExcerpt(c)) throw new CueError('invalid')
@@ -52,11 +66,7 @@ export function addClip(draft: Excerpt) {
     if (match) return { id: match.id, existed: true }
     if (list.length >= MAX_CLIPS) throw new CueError('full')
     const clip: Clip = { ...data, id: crypto.randomUUID(), created: Date.now() }
-    try {
-      await chrome.storage.local.set({ clips: [clip, ...list] })
-    } catch {
-      throw new CueError('full')
-    }
+    await storeClips([clip, ...list])
     return { id: clip.id, existed: false }
   })
 }
@@ -64,7 +74,10 @@ export function deleteClips(ids: string[]) {
   return navigator.locks.request('selectcue-clips', async () => {
     const wanted = new Set(ids),
       list = await loadClips()
-    await chrome.storage.local.set({ clips: list.filter((c) => !wanted.has(c.id)) })
+    await storeClips(
+      list.filter((c) => !wanted.has(c.id)),
+      true,
+    )
     return list.filter((c) => wanted.has(c.id))
   })
 }
@@ -75,9 +88,7 @@ export function restoreClips(removed: Clip[]) {
       (old) => !list.some((c) => c.id === old.id || (c.text === old.text && c.url === old.url)),
     )
     if (list.length + additions.length > MAX_CLIPS) throw new CueError('full')
-    await chrome.storage.local.set({
-      clips: [...list, ...additions].sort((a, b) => b.created - a.created),
-    })
+    await storeClips([...list, ...additions].sort((a, b) => b.created - a.created))
   })
 }
 const DRAFT_TTL = 5 * 60 * 1000

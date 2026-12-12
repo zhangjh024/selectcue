@@ -545,8 +545,8 @@ async function main() {
         'p',
         '',
         t(
-          'Saved clips include text, titles and cleaned source links. Remove them in Clips. Private windows, protected pages and editable fields are excluded.',
-          '暂存包含选文、标题和清理后的来源链接，可在暂存夹中删除。无痕窗口、受限页面与编辑框不启用划词。',
+          'Saved text, titles, cleaned source links and site rules are encrypted in this profile. Remove saved text in Clips. Private windows, protected pages and editable fields are excluded.',
+          '选文、标题、清理后的来源链接和站点规则在本地加密保存。可在暂存夹中删除摘录。无痕窗口、受限页面与编辑框不启用划词。',
         ),
       ),
       el(

@@ -11,6 +11,7 @@ export async function run({
   settings,
   page,
   storage,
+  seed,
   bar,
   act,
   uiText,
@@ -213,7 +214,7 @@ export async function run({
       created: Date.now() - i * 3000,
     }))
     samples.unshift({ ...base, created: 1e28 })
-    await chrome.storage.local.set({ clips: samples })
+    await chrome.storage.local.set({ clips: await testRecords.seal('clips', samples) })
   }, clips[0])
   await p.waitForSelector('.body button.more')
   await p.focus('.body button.more')
@@ -233,7 +234,7 @@ export async function run({
   )
   assert.equal((await storage('clips')).length, 42)
   log('Invalid timestamp isolated. Show more and keyboard removal preserve the reading position')
-  await settings.evaluate(async (items) => chrome.storage.local.set({ clips: items }), clips)
+  await seed({ clips })
   await p.close()
   await a.close()
   await b.close()

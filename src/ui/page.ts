@@ -1,4 +1,5 @@
 import { Check, X } from 'lucide'
+import { LockedRecord } from '../core/vault.ts'
 import { selectAll, writeText } from './clipboard.ts'
 import { button, el, icon, setTheme, local, type Label } from './dom.ts'
 import { language, type Settings } from '../core/settings.ts'
@@ -115,15 +116,21 @@ export async function copy(t: Label, text: string) {
   )
   selectAll(ta)
 }
-export function fatal() {
+export function fatal(error?: unknown) {
+  const t = local(language({ locale: 'auto' } as Settings))
   app.replaceChildren(
     el(
       'p',
       '',
-      local(language({ locale: 'auto' } as Settings))(
-        'Could not load SelectCue. Reload this page to try again.',
-        '无法加载 SelectCue，请刷新后重试。',
-      ),
+      error instanceof LockedRecord
+        ? t(
+            'Could not unlock local data. It has been left untouched. Restart Chrome with the same profile before trying again.',
+            '无法解锁本地数据，原有记录已保留。请使用同一个 Chrome 个人资料重启浏览器后再试。',
+          )
+        : t(
+            'Could not load SelectCue. Reload this page to try again.',
+            '无法加载 SelectCue，请刷新后重试。',
+          ),
     ),
   )
 }

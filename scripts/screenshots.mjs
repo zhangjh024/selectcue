@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, copyFile } from 'node:fs/promises'
 import { launch, selectText, surface, delay, waitFor } from '../tests/e2e/harness.mjs'
 import { promo } from './tiles.mjs'
+import { records } from '../tests/e2e/records.mjs'
 const dir = 'docs/store'
 const { browser, home } = await launch()
 const origins = ['https://fieldnotes.example', 'https://walking.example', 'https://notes.example']
@@ -87,21 +88,17 @@ try {
   if (!process.argv.includes('tiles')) {
     const prefs = await browser.newPage()
     await prefs.goto(home + 'options.html')
+    const { seed } = await records(prefs)
     const cases = process.argv.slice(2)
     for (const locale of ['en', 'zh-CN']) {
       if (cases.length && !cases.includes(locale)) continue
       const zh = locale === 'zh-CN'
       const prefix = dir + '/' + (zh ? 'zh_CN' : 'en') + '/'
       await mkdir(prefix, { recursive: true })
-      await prefs.evaluate(
-        async ({ locale, zh }) => {
-          await chrome.storage.local.set({
-            clips: [],
-            settings: { locale, target: zh ? 'zh' : 'es', theme: 'light' },
-          })
-        },
-        { locale, zh },
-      )
+      await seed({
+        clips: [],
+        settings: { locale, target: zh ? 'zh' : 'es', theme: 'light' },
+      })
       const a = await article(1)
       const translation = await invoke(a, 1, 'attention residue', 'translate')
       await waitFor(

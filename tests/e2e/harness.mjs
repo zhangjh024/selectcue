@@ -41,7 +41,7 @@ export async function fixture() {
   const origin = 'http://127.0.0.1:' + server.address().port
   return { origin, stop: () => server.close() }
 }
-export async function launch(dir = process.env.EXTENSION_DIR || 'dist') {
+export async function launch(dir = process.env.EXTENSION_DIR || 'dist', userDataDir) {
   await mkdir(out, { recursive: true })
   const browser = await puppeteer.launch({
     ...(process.env.CHROME_PATH
@@ -49,6 +49,7 @@ export async function launch(dir = process.env.EXTENSION_DIR || 'dist') {
       : { channel: 'chrome' }),
     pipe: true,
     enableExtensions: true,
+    userDataDir,
     protocolTimeout: 30_000,
     headless: process.env.HEADED !== '1',
     defaultViewport: { width: 1280, height: 800, deviceScaleFactor: 1 },

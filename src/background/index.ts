@@ -1,6 +1,13 @@
 import { CueError, type Message, type Result, type Kind } from '../core/bridge.ts'
-import { addClip, deleteClips, loadSettings, openCard, updateSettings } from '../core/storage.ts'
-import { engines, parseSettings, isEnabled } from '../core/settings.ts'
+import {
+  addClip,
+  decodeSettings,
+  deleteClips,
+  loadSettings,
+  openCard,
+  updateSettings,
+} from '../core/storage.ts'
+import { engines, type Settings, isEnabled } from '../core/settings.ts'
 import { toggleSite } from '../core/sites.ts'
 import { webURL, MAX_QUERY } from '../core/text.ts'
 import { lookup, preview, rates } from './online.ts'
@@ -153,8 +160,7 @@ chrome.commands.onCommand.addListener((name, tab) => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || !changes.settings) return
   const { oldValue, newValue } = changes.settings
-  const important = (s: unknown) => {
-    const p = parseSettings(s)
+  const important = (p: Settings) => {
     return [
       p.enabled,
       p.trigger,
@@ -168,8 +174,13 @@ chrome.storage.onChanged.addListener((changes, area) => {
       p.actionCount,
     ]
   }
-  if (JSON.stringify(important(oldValue)) === JSON.stringify(important(newValue))) return
   void (async () => {
+    try {
+      const [a, b] = await Promise.all([decodeSettings(oldValue), decodeSettings(newValue)])
+      if (JSON.stringify(important(a)) === JSON.stringify(important(b))) return
+    } catch {
+      // Close stale surfaces if the current site rules cannot be read.
+    }
     try {
       const tabs = await chrome.tabs.query({ active: true })
       await Promise.allSettled(

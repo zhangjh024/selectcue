@@ -2,6 +2,7 @@
 // No external web pages, language packs, provider calls or accounts are needed.
 import { launch, fixture, surface, selectText, waitFor, delay, out, shot } from './harness.mjs'
 import assert from 'node:assert/strict'
+import { records } from './records.mjs'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 const { browser, extension, home } = await launch()
@@ -38,12 +39,9 @@ async function page(url, width = 1280, height = 800) {
   return p
 }
 const settings = await page(home + 'options.html')
-const storage = (key, area = 'local') =>
-  settings.evaluate(async (key, area) => (await chrome.storage[area].get(key))[key], key, area)
+const { read: storage, seed } = await records(settings)
 async function configure(patch = {}) {
-  await settings.evaluate(async (s) => {
-    await chrome.storage.local.set({ settings: { locale: 'en', target: 'zh', ...s } })
-  }, patch)
+  await seed({ settings: { locale: 'en', target: 'zh', ...patch } })
   await delay(70)
 }
 async function command() {
@@ -94,6 +92,7 @@ const context = {
   configure,
   command,
   storage,
+  seed,
   page,
   bar,
   act,
