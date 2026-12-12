@@ -118,16 +118,11 @@ function copyOptions(ui: Surface) {
     const b = button(ui.tr(en, zh), () => void ui.copy(body), glyph)
     const col = b.querySelector('span')!
     col.className = 'col'
-    col.append(
-      el(
-        'small',
-        '',
-        compact(
-          format === 'source' ? ui.excerpt.title + ' · ' + new URL(ui.excerpt.url).hostname : body,
-          84,
-        ),
-      ),
-    )
+    const value =
+      format === 'source' ? ui.excerpt.title + ' · ' + new URL(ui.excerpt.url).hostname : body
+    const preview = el('small', '', compact(value, 84))
+    preview.dir = 'auto'
+    col.append(preview)
     b.append(icon(Copy))
     b.dataset.format = format
     list.append(b)

@@ -72,12 +72,18 @@ export function sourceURL(raw: string): string {
   if (u.href.length > MAX_URL) u.search = ''
   return u.href.length <= MAX_URL ? u.href : ''
 }
+let graphemes: Intl.Segmenter | undefined
+function graphemePrefix(text: string, max: number) {
+  if (text.length <= max) return text
+  graphemes ??= new Intl.Segmenter('und', { granularity: 'grapheme' })
+  return text.slice(0, graphemes.segment(text).containing(max)?.index ?? max)
+}
 export function sourceTitle(raw: string): string {
-  return raw
+  const title = raw
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 256)
+  return graphemePrefix(title, 256)
 }
 export function cleanText(s: string) {
   // Keep paragraph breaks, CJK punctuation and emoji joiners intact.
@@ -146,9 +152,5 @@ export function validExcerpt(raw: unknown): raw is Excerpt {
 }
 export function compact(t: string, max = 90) {
   const text = t.replace(/\s+/g, ' ').trim()
-  return text.length > max
-    ? Array.from(text.slice(0, max))
-        .join('')
-        .replace(/[\ud800-\udbff]$/, '') + '…'
-    : text
+  return text.length > max ? graphemePrefix(text, max) + '…' : text
 }

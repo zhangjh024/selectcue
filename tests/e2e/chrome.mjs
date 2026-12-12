@@ -127,6 +127,7 @@ try {
     'language',
     'setup',
     'boundaries',
+    'reading',
     'zoom',
     'preferences',
     'clips',

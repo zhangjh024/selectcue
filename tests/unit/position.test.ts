@@ -23,3 +23,26 @@ test('a zoomed, panned viewport uses its own origin for both edges and vertical 
   assert.ok(large.maxHeight <= 254)
   assert.ok(large.top >= viewport.top + 8 && large.top + large.maxHeight <= viewport.bottom - 8)
 })
+
+test('use side space for vertical text and honor a panned visual viewport', () => {
+  const viewport = { left: 220, top: 100, right: 1500, bottom: 900 }
+  for (const left of [320, 763, 1330]) {
+    const column = { left, top: 60, right: left + 104, bottom: 846 }
+    for (const height of [44, 413, 815]) {
+      const pos = position(column, viewport, 415, height, 44)
+      assert.equal(pos.flip, false)
+      assert.ok(pos.left + 415 < column.left || pos.left > column.right)
+      assert.ok(pos.left >= viewport.left + 8 && pos.left + 415 <= viewport.right - 8)
+      assert.ok(pos.top >= 108 && pos.top + Math.min(height, pos.maxHeight) <= 892)
+      assert.equal(pos.maxHeight, 784)
+    }
+  }
+})
+
+test('keep a normal horizontal selection centered above or below when either side fits', () => {
+  const viewport = { left: 0, top: 0, right: 1400, bottom: 900 }
+  const text = { left: 500, right: 840, top: 300, bottom: 325 }
+  const pos = position(text, viewport, 408, 350, 44)
+  assert.equal(pos.left, 466)
+  assert.equal(pos.top, 334)
+})

@@ -540,6 +540,7 @@ input[type='checkbox'] {
 }
 .col small {
   display: block;
+  text-align: start;
   font-weight: 400;
   color: var(--muted);
   font-size: 12px;

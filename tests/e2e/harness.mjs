@@ -172,7 +172,7 @@ export async function surface(page, frame = page.mainFrame()) {
     const response = await cdp.send('Runtime.callFunctionOn', {
       objectId: object.objectId,
       functionDeclaration:
-        'function(s){const n=this.querySelector(s);if(!n)return null;const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,text:n.innerText||n.textContent,value:n.value,href:n.href,theme:n.dataset.theme,pressed:n.getAttribute("aria-pressed"),checked:n.checked,disabled:n.disabled,scrollWidth:n.scrollWidth,clientWidth:n.clientWidth,actions:Array.from(this.querySelectorAll(".bar button"),b=>b.dataset.cue),active:this.activeElement?.dataset.cue,focus:this.activeElement?.tagName}}',
+        'function(s){const n=this.querySelector(s);if(!n)return null;const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,text:n.innerText||n.textContent,value:n.value,href:n.href,theme:n.dataset.theme,pressed:n.getAttribute("aria-pressed"),checked:n.checked,disabled:n.disabled,scrollWidth:n.scrollWidth,clientWidth:n.clientWidth,actions:Array.from(this.querySelectorAll(".bar button"),b=>b.dataset.cue),active:this.activeElement?.dataset.cue,direction:getComputedStyle(n).direction,focus:this.activeElement?.tagName,focusLabel:this.activeElement?.ariaLabel}}',
       arguments: [{ value: selector }],
       returnByValue: true,
     })

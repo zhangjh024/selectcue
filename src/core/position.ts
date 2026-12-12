@@ -29,6 +29,29 @@ export function position(
   const flip = below < height && above > below
   const available = flip ? above : below
   const total = viewport.bottom - viewport.top - 2 * edge
+  const leftRoom = anchor.left - viewport.left - edge - gap
+  const rightRoom = viewport.right - anchor.right - edge - gap
+  const column =
+    anchor.bottom - anchor.top > Math.max(total * 0.42, 1.75 * (anchor.right - anchor.left))
+  // A vertical passage can occupy the entire viewport height while leaving
+  // plenty of space at its sides. Keep the action bar near the visible text.
+  if (
+    Math.max(leftRoom, rightRoom) >= width &&
+    (column || available < Math.min(height, bar + 145))
+  ) {
+    const center =
+      (Math.max(anchor.top, viewport.top) + Math.min(anchor.bottom, viewport.bottom)) / 2
+    return {
+      left: rightRoom >= leftRoom ? anchor.right + gap : anchor.left - gap - width,
+      top: clamp(
+        center - bar / 2,
+        viewport.top + edge,
+        viewport.bottom - edge - Math.min(total, height),
+      ),
+      flip: false,
+      maxHeight: total,
+    }
+  }
   // On very large selections prefer a readable panel over a one-line viewport.
   const maxHeight = clamp(available, Math.min(total, bar + 145), total)
   const visibleHeight = Math.min(height, maxHeight)
