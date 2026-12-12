@@ -48,17 +48,27 @@ export async function run({ home, page, settings, seed, configure, bar, dismiss,
       )
       await p.waitForSelector('#app button')
       await p.evaluate(axe)
-      const violations = await p.evaluate(async () => {
-        const results = await window.axe.run(document, {
-          runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+      const scan = () =>
+        p.evaluate(async () => {
+          const results = await window.axe.run(document, {
+            runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+          })
+          return results.violations.map((r) => ({
+            id: r.id,
+            targets: r.nodes.slice(0, 3).map((n) => n.target),
+            summary: r.nodes[0].failureSummary,
+          }))
         })
-        return results.violations.map((r) => ({
-          id: r.id,
-          targets: r.nodes.slice(0, 3).map((n) => n.target),
-          summary: r.nodes[0].failureSummary,
-        }))
-      })
+      const violations = await scan()
       if (violations.length) issues.push({ name, locale, violations })
+      if (name === 'panel') {
+        await p.click('.restore-file')
+        await p.waitForSelector('.import-dialog[open]')
+        const modal = await scan()
+        if (modal.length) issues.push({ name: 'import', locale, violations: modal })
+        await p.keyboard.press('Escape')
+        await p.waitForSelector('.import-dialog', { hidden: true })
+      }
       const widths = new Set([width, name === 'popup' ? 332 : 360])
       // A segmented group can collapse when its preceding label *almost*
       // fills the row. Exercise intermediate widths as well as the extremes.

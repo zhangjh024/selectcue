@@ -470,3 +470,44 @@ footer button.primary {
     grid-template-areas: 'brand' 'title' 'items' 'items' 'items';
   }
 }
+.panel-actions {
+  gap: 4px;
+  justify-content: flex-end;
+}
+.restore-file {
+  font-size: 13px;
+  padding-inline: 7px;
+}
+.import-dialog {
+  width: 360px;
+}
+.import-dialog .choose {
+  width: 100%;
+  padding: 10px;
+}
+.import-preview {
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.import-preview > bdi {
+  display: block;
+}
+.file-name {
+  font-weight: 610;
+}
+.import-preview div {
+  margin: 4px 0;
+}
+@media (max-width: 310px) {
+  .restore-file .icon {
+    display: none;
+  }
+}
+:root[data-theme='dark'] .import-dialog .primary:not(:disabled) {
+  color: var(--black);
+  background: var(--accent);
+}
+:root[data-theme='dark'] .import-dialog .primary:hover:not(:disabled) {
+  background: #c6ec71;
+}

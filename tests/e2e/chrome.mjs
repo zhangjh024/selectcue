@@ -128,6 +128,7 @@ try {
     'zoom',
     'preferences',
     'clips',
+    'import',
     'cards',
     'accessibility',
   ]) {

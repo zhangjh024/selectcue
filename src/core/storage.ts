@@ -12,6 +12,7 @@ import {
   type Draft,
 } from './text.ts'
 import { CueError } from './bridge.ts'
+import { previewClips, type IncomingClip } from './clip-file.ts'
 import { seal, unseal, LockedRecord } from './vault.ts'
 
 export async function decodeSettings(value: unknown): Promise<Settings> {
@@ -68,6 +69,18 @@ export function addClip(draft: Excerpt) {
     const clip: Clip = { ...data, id: crypto.randomUUID(), created: Date.now() }
     await storeClips([clip, ...list])
     return { id: clip.id, existed: false }
+  })
+}
+// The file preview has already discarded duplicates. Check again under
+// the write lock in case a new clip arrived while the reader was deciding.
+export function importClips(reviewed: readonly IncomingClip[]) {
+  return navigator.locks.request('selectcue-clips', async () => {
+    const list = await loadClips()
+    const { additions, available } = previewClips(list, reviewed)
+    if (additions.length > available) throw new CueError('full')
+    const added = additions.map((clip) => ({ ...clip, id: crypto.randomUUID() }))
+    if (added.length) await storeClips([...list, ...added].sort((a, b) => b.created - a.created))
+    return added.map(({ id }) => id)
   })
 }
 export function deleteClips(ids: string[]) {

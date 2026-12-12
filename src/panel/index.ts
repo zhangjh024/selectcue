@@ -1,4 +1,5 @@
 import './style.css'
+import { importButton } from './import.ts'
 import { listenForEdits } from './query.ts'
 import {
   Bookmark,
@@ -75,7 +76,17 @@ async function main() {
       true,
     )
     toolbar.replaceChildren(
-      el('div', 'row', brand(), prefs),
+      el(
+        'div',
+        'row',
+        brand(),
+        el(
+          'div',
+          'inline panel-actions',
+          importButton(t, () => clips),
+          prefs,
+        ),
+      ),
       el('div', 'inline', title, count),
       search,
       tools,

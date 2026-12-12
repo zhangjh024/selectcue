@@ -99,10 +99,21 @@ async function restart() {
       a.p.evaluate((s) => testRecords.addClip(s), { ...sample, text: '夏'.repeat(20000) }),
       /full/,
     )
+    await assert.rejects(
+      a.p.evaluate(
+        (s) =>
+          testRecords.importClips([
+            { ...s, text: 'The first row would fit', created: 1 },
+            { ...s, text: '夏'.repeat(20000), created: 2 },
+          ]),
+        sample,
+      ),
+      /full/,
+    )
     assert.equal(await a.p.evaluate(async () => (await testRecords.loadClips()).length), 180)
     await a.p.evaluate((id) => testRecords.deleteClips([id]), seed[0].id)
     assert.equal(await a.p.evaluate(async () => (await testRecords.loadClips()).length), 179)
-    console.log('✓ Large non-Latin data, capacity refusal, and deletion near the byte limit')
+    console.log('✓ Atomic import refusal and deletion near the byte limit with non-Latin data')
     await a.p.evaluate((clips) => chrome.storage.local.set({ clips }), clips)
     await a.p.evaluate(async () => {
       await new Promise((resolve, reject) => {
