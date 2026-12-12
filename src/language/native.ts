@@ -1,10 +1,14 @@
 import { withSession, untilAbort } from './abort.ts'
 import type { LanguageOptions } from './types.ts'
 
-type Status = 'available' | 'unavailable' | 'downloadable' | 'downloading'
+export type ModelStatus = 'available' | 'unavailable' | 'downloadable' | 'downloading'
 type Session = { destroy(): void }
+interface Model<T extends Session> {
+  factory?: Factory<T>
+  settings: object
+}
 type Factory<T extends Session> = {
-  availability(parameters: object): Promise<Status>
+  availability(parameters: object): Promise<ModelStatus>
   create(options: object): Promise<T>
 }
 
@@ -53,16 +57,25 @@ function monitor(options: NativeOptions, lifetime: AbortSignal) {
   }
 }
 
-async function withModel<T extends Session>(
-  factory: Factory<T> | undefined,
-  settings: object,
-  options: NativeOptions,
-  run: (model: T) => Promise<string>,
-): Promise<string> {
-  const { signal } = options
-  if (!factory?.availability || !factory.create) throw new ModelIssue('unsupported')
-  signal.throwIfAborted()
+async function availability(
+  { factory, settings }: Model<Session>,
+  signal: AbortSignal,
+): Promise<ModelStatus> {
+  if (!factory?.availability || !factory.create) return 'unavailable'
   const state = await untilAbort(signal, () => factory.availability(settings))
+  signal.throwIfAborted()
+  return state
+}
+
+async function useModel<T extends Session, U>(
+  spec: Model<T>,
+  options: NativeOptions,
+  run: (model: T) => Promise<U>,
+): Promise<U> {
+  const { signal } = options
+  const { factory, settings } = spec
+  if (!factory) throw new ModelIssue('unsupported')
+  const state = await availability(spec, signal)
   signal.throwIfAborted()
   if (state === 'downloadable' || state === 'downloading') {
     if (!options.allowDownload) throw new ModelIssue('download')
@@ -78,11 +91,20 @@ async function withModel<T extends Session>(
       run,
     )
     signal.throwIfAborted()
-    if (!output?.trim()) throw new ModelIssue('empty')
-    return output.trim()
+    return output
   } finally {
     tracker.abort()
   }
+}
+
+async function withModel<T extends Session>(
+  spec: Model<T>,
+  options: NativeOptions,
+  run: (model: T) => Promise<string>,
+) {
+  const output = await useModel(spec, options, run)
+  if (!output?.trim()) throw new ModelIssue('empty')
+  return output.trim()
 }
 
 // Prefer punctuation and whitespace near the middle. Keep whitespace between chunks.
@@ -135,36 +157,27 @@ async function translateChunk(
   }
 }
 
-export function translate(
-  text: string,
-  sourceLanguage: string,
-  targetLanguage: string,
-  options: NativeOptions,
-) {
-  return withModel(native.Translator, { sourceLanguage, targetLanguage }, options, (model) =>
-    translateChunk(model, text, options.signal),
-  )
-}
+export const generativeLanguages = ['en', 'es', 'de', 'fr', 'ja']
 
-export function summarize(text: string, source: string, options: NativeOptions) {
-  return withModel(
-    native.Summarizer,
-    {
+function translation(sourceLanguage: string, targetLanguage: string): Model<Translation> {
+  return { factory: native.Translator, settings: { sourceLanguage, targetLanguage } }
+}
+function summary(source: string): Model<Summarization> {
+  return {
+    factory: native.Summarizer,
+    settings: {
       type: 'key-points',
       format: 'plain-text',
       length: 'short',
       expectedInputLanguages: [source],
       outputLanguage: source,
     },
-    options,
-    (model) => model.summarize(text, { signal: options.signal }),
-  )
+  }
 }
-
-export function explain(text: string, source: string, output: string, options: NativeOptions) {
-  return withModel(
-    native.LanguageModel,
-    {
+function explanation(source: string, output: string): Model<Explanation> {
+  return {
+    factory: native.LanguageModel,
+    settings: {
       expectedInputs: [{ type: 'text', languages: [...new Set(['en', source])] }],
       expectedOutputs: [{ type: 'text', languages: [output] }],
       initialPrompts: [
@@ -177,7 +190,43 @@ export function explain(text: string, source: string, output: string, options: N
         },
       ],
     },
-    options,
-    (model) => model.prompt(JSON.stringify({ passage: text }), { signal: options.signal }),
+  }
+}
+
+export function translate(text: string, source: string, target: string, options: NativeOptions) {
+  return withModel(translation(source, target), options, (model) =>
+    translateChunk(model, text, options.signal),
   )
+}
+
+export function summarize(text: string, source: string, options: NativeOptions) {
+  return withModel(summary(source), options, (model) =>
+    model.summarize(text, { signal: options.signal }),
+  )
+}
+
+export function explain(text: string, source: string, output: string, options: NativeOptions) {
+  return withModel(explanation(source, output), options, (model) =>
+    model.prompt(JSON.stringify({ passage: text }), { signal: options.signal }),
+  )
+}
+
+export type ModelChoice =
+  | { action: 'translate'; source: string; target: string }
+  | { action: 'summarize' | 'explain'; source: string }
+
+function tool(choice: ModelChoice): Model<Session> {
+  if (choice.action === 'translate') return translation(choice.source, choice.target)
+  return choice.action === 'summarize'
+    ? summary(choice.source)
+    : explanation(choice.source, choice.source)
+}
+
+// The settings page can check a pair without creating a model. Only a separate
+// activation opens a session. No selection or sample prompt is necessary.
+export function checkModel(choice: ModelChoice, signal: AbortSignal) {
+  return availability(tool(choice), signal)
+}
+export function prepareModel(choice: ModelChoice, options: NativeOptions) {
+  return useModel(tool(choice), options, async () => {})
 }

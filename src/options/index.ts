@@ -1,4 +1,5 @@
 import './style.css'
+import { modelDialog } from './models.ts'
 import { changeTool, ToolbarLimit, type ToolChoice } from '../core/tools.ts'
 import { mergeRules } from '../core/sites.ts'
 import {
@@ -47,6 +48,7 @@ async function main() {
   }
   let state = await loadSettings()
   let allowed = await hasConsent()
+  let models: HTMLDialogElement | undefined
   const commands = await chrome.commands.getAll()
   let revision = 0
   let writes = 0
@@ -65,6 +67,7 @@ async function main() {
   chrome.storage.onChanged.addListener((delta, area) => {
     if (area === 'local' && delta.approval) {
       allowed = approved(delta.approval.newValue)
+      if (!allowed) models?.close()
       build()
     }
     if (area === 'local' && delta.settings) void sync().catch(fatal)
@@ -394,6 +397,22 @@ async function main() {
           '选「自动」将优先使用阅读语言，结果中可随时切换。',
         ),
       ),
+      allowed &&
+        row(
+          t('On-device languages', '本机语言支持'),
+          button(
+            t('Check availability', '检查可用性'),
+            () => {
+              if (allowed && !models?.open) models = modelDialog(locale, state.target)
+            },
+            Languages,
+            'soft models-open',
+          ),
+          t(
+            'Prepare optional Chrome language packs and models while you keep reading.',
+            '提前准备 Chrome 语言包和模型，期间可以继续浏览其他网页。',
+          ),
+        ),
       row(
         t('Search engine', '搜索引擎'),
         select(

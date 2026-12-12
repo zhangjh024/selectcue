@@ -2,7 +2,7 @@ import { modelDeadline } from './abort.ts'
 import { detectLanguage, modelLanguage, resolveLanguage } from './detect.ts'
 import { extractDefinition, extractSummary } from './extract.ts'
 import { glossaryEntry, glossaryTranslation, matchingTerms, type GlossaryTerm } from './glossary.ts'
-import { ModelIssue, explain, summarize, translate } from './native.ts'
+import { ModelIssue, explain, generativeLanguages, summarize, translate } from './native.ts'
 import { speak } from './speech.ts'
 import {
   message,
@@ -184,7 +184,7 @@ export async function runLanguage(
     }
     // Unsupported language declarations trigger page console warnings in Chrome.
     // Keep an extractive path for all languages, including Chinese.
-    if (!['en', 'es', 'de', 'fr', 'ja'].includes(source)) throw new ModelIssue('unsupported')
+    if (!generativeLanguages.includes(source)) throw new ModelIssue('unsupported')
     target = source
     const output =
       action === 'summarize'

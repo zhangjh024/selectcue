@@ -61,6 +61,19 @@ export async function run({ home, page, settings, seed, configure, bar, dismiss,
         })
       const violations = await scan()
       if (violations.length) issues.push({ name, locale, violations })
+      if (name === 'options') {
+        await p.click('.models-open')
+        await p.waitForSelector('.models[open]')
+        const modal = await scan()
+        if (modal.length) issues.push({ name: 'device-setup', locale, violations: modal })
+        for (const w of [320, 390, 700, width]) {
+          await p.setViewport({ width: w, height, deviceScaleFactor: 1 })
+          if (await p.$eval('.models', (d) => d.scrollWidth > d.clientWidth + 1))
+            issues.push({ name: 'device-setup', locale, w, overflow: true })
+        }
+        await p.keyboard.press('Escape')
+        await p.waitForSelector('.models', { hidden: true })
+      }
       if (name === 'panel') {
         await p.click('.restore-file')
         await p.waitForSelector('.import-dialog[open]')

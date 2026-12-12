@@ -55,6 +55,8 @@ For more examples, try the [conversion guide](docs/design/conversions.md). Some 
 - Pin up to two actions, move others to **More**, and choose three, four or five controls including **More**. Themes follow the system or stay light or dark. The interface supports English and Simplified Chinese.
 - Suggested shortcuts are **Alt + Shift + S** for the current selection and **Alt + Shift + C** for Clips. Check the actual bindings at `chrome://extensions/shortcuts`. Arrow keys move through the toolbar, Enter activates and Escape backs out.
 
+**Prepare languages ahead of time.** Open Settings → Languages & units → Check availability. Choose a translation pair or the passage language for a summary or explanation. The check alone does not start a download. If you choose **Load in Chrome**, leave Settings open and keep reading in another tab. A language model can take several GB. Individual sites can still require approval or block Chrome's language tools.
+
 ## Local first
 
 No account, API key, ads or analytics. A selection alone makes no external request. Site access lets the extension show actions beside text on ordinary web pages. The only named extension permissions are `storage` and `sidePanel`.

@@ -125,6 +125,7 @@ try {
   for (const name of [
     'actions',
     'language',
+    'setup',
     'boundaries',
     'zoom',
     'preferences',

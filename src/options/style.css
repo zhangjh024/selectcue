@@ -272,3 +272,60 @@ section > p {
     flex-wrap: wrap;
   }
 }
+
+.models-open {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+dialog.models {
+  width: 440px;
+  max-width: calc(100vw - 24px);
+}
+.models h2 {
+  margin: 0;
+}
+.models .tabs {
+  margin: 18px 0;
+  flex-wrap: wrap;
+}
+.models .pair {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+}
+.models label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 560;
+  color: var(--body);
+}
+.models select {
+  display: block;
+  margin-top: 4px;
+  width: 100%;
+  font-weight: 460;
+  font-size: 14px;
+}
+.models .model-status {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 14px;
+  color: var(--body);
+  margin: 16px 0;
+}
+.models .model-controls:empty {
+  display: none;
+}
+.models progress {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  height: 10px;
+  accent-color: var(--olive);
+}
+.models p.small {
+  margin: 16px 0 0;
+  padding-top: 13px;
+  border-top: var(--border);
+}

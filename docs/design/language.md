@@ -22,6 +22,12 @@ For longer text containing Latin characters, an explicitly triggered action can 
 
 `suggestedTarget(source, options)` honors the target control first. The Simplified Chinese UI defaults to English for Chinese selections and Simplified Chinese for other selections. The English UI uses the first different language in the supplied preferences or browser preferences. With no alternate language, English text defaults to Spanish and other input defaults to English. The translation view lets readers correct both languages.
 
+## Prepare a language in Settings
+
+After first-run consent, open **Languages & units → Check availability**. This checks Chrome's reported status for a translation pair or a reading language. Only a separate click on **Load in Chrome** may create a session. This uses the same factory settings and progress handling as a selection. It never receives a selection, runs inference, changes translation preferences or asks for a new extension permission. Chrome can report a different status on another origin.
+
+The dialog stays in Settings while the reader switches tabs. Stop waiting, Escape or withdrawing consent aborts the setup request. A delayed session is still released. Chrome controls shared downloads independently.
+
 ## User activation and lifetime
 
 Use `runLanguage(action, text, options)` from an explicit action on a secure page. The Translator, LanguageDetector and Summarizer APIs need a document context. Browser version, permissions policy, frame origin, free space, hardware, installed voices and language support can all affect availability. Chrome's built-in models are optional enhancements to the Chrome 120 baseline.
