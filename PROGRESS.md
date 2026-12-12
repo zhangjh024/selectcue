@@ -36,3 +36,12 @@ Use the current branch, check Git status and recent commits, read the open gates
 - Checked the extension extracted from a candidate ZIP in Google Chrome 159 and Chrome for Testing 150. All 89 unit tests passed. Followed 11 new-tab search and reference cases. Two UI languages, 10 screenshots, 2 promotional graphics and the store icon were reviewed. The separate guide has 14 copy fields.
 - The Chrome 120 binary could not start even an empty page on the test Mac. A separate workflow exercises the target browser on isolated local fixtures. Keep this result distinct from the two newer versions.
 - Next checks are a clean checkout, deterministic hashing, an independent history review and public distribution. No Web Store upload is part of these checks.
+
+## 2026-12-12 · Public beta checks
+
+- Published the source under MIT, enabled Issues and private security reports, and verified the public reading samples in a signed-out browser. On the GitHub pages the installed extension converted `12.5 miles`, translated `attention residue` and offered the correct RFC 9110 source.
+- [Chrome 120 on Linux](https://github.com/zhangjh024/selectcue/actions/runs/48986683537) verified consent, live themes, local translation, measurement conversion, encrypted saving, clip viewing, card rendering and withdrawal on an extracted candidate. [Chrome 158 on Linux](https://github.com/zhangjh024/selectcue/actions/runs/48986680257) also exercised default-policy clipboard writes, merged text and a pixel comparison of a real image copy.
+- Fixed narrow settings controls when a label left too little room for the next button group. Checked 126 widths with two font configurations and both languages on macOS, then added regression widths to the browser suite.
+- Added sentence-boundary recognition for values and citations. Kept original punctuation in copy and search. Validated the month, sequence and version for modern arXiv identifiers.
+- Added local JSON transfer between installations. Chrome tests covered a real downloaded file, invalid rows, cancellation, a simultaneous save, duplicate suppression, new encrypted records and undo. A separate test verifies all-or-nothing refusal of an import near the byte limit.
+- Distribution still needs a final clean build, a tag and public download verification. The Web Store handoff remains local.

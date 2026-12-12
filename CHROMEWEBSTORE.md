@@ -38,13 +38,13 @@ Every action starts with a selection or a clip the user saved from one. Readers 
 ### Storage
 
 ```text
-Remember the user's opt-in, preferences, site rules and chosen excerpts with their source titles, cleaned URLs and save times in the current browser profile. Cache the public exchange-rate table after a manual refresh. Use session storage to pass a temporary card or search draft to the extension page the user opened.
+Remember the user's opt-in, preferences, site rules and chosen excerpts, including ones restored from a local JSON export, with their source titles, cleaned URLs and save times in the current browser profile. Cache the public exchange-rate table after a manual refresh. Use session storage to pass a temporary card or search draft to the extension page the user opened.
 ```
 
 ### Side panel
 
 ```text
-Open Clips beside the page so readers can review excerpts from multiple tabs, check their sources and combine, export or delete the clips. Readers can also edit a search query in the extension panel without typing it into the host page.
+Open Clips beside the page so readers can review excerpts from multiple tabs, check their sources and combine, export, import or delete the clips. Readers can also edit a search query in the extension panel without typing it into the host page.
 ```
 
 ### Site access for HTTP and HTTPS pages
@@ -65,7 +65,7 @@ Proposed selections for the publisher's review. Include local handling when revi
 
 | Dashboard category                  | Proposed    | Reason                                                                                                                                                                                                     |
 | ----------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Website content                     | Check       | Selected text, titles, edited queries and optional translations support the requested actions. Explicitly saved excerpts and generated cards can contain that content.                                     |
+| Website content                     | Check       | Selected text, titles, edited queries and optional translations support the requested actions. Explicitly saved or imported excerpts and generated cards can contain that content.                         |
 | Web history                         | Check       | The active page or frame URL is used for site rules and attribution. Saved clips keep a cleaned URL, title and save time. Site search sends the hostname with the query. There is no general browsing log. |
 | User activity                       | Check       | Local pointer and keyboard events distinguish a deliberate selection from a click and support shortcuts. SelectCue keeps no activity log or analytics.                                                     |
 | Personally identifiable information | Check       | The [classifier](src/core/rank.ts) recognizes an email address in a selection to order actions. A user can save an address or submit it as a search. No account profile is requested.                      |
@@ -82,7 +82,7 @@ These recommendations reflect the implemented purposes. A passage or URL can sti
 - [Selection handling](src/content/selection.ts) and action ranking run locally. A selection by itself makes no external request. The [first-run choice](src/core/consent.ts) is stored separately as an approval version. **Maybe later** keeps the toolbar inactive. Readers can choose **Review and set up** from the extension icon and then **Agree and enable**.
 - [Saved clips and settings](src/core/storage.ts) use [AES-GCM](src/core/vault.ts) with a non-extractable key in the extension's local IndexedDB. The key resides in the same browser profile. The separate rate cache contains public data. Exported files and clipboard contents are outside this protection.
 - Card and search drafts pass through session storage. The receiving page consumes a draft once. Card drafts become unusable after five minutes and search drafts after one minute. A draft that was never opened can remain in session storage beyond its validity window. See the [card reader](src/core/storage.ts) and [search editor](src/panel/query.ts).
-- Users can choose **Withdraw site consent** under **Settings → Privacy** to stop selection handling and clear pending session drafts. Saved clips and preferences remain available. Users can remove clips in the side panel and reset preferences separately. Uninstalling does not delete files the user exported.
+- Users can choose **Withdraw site consent** under **Settings → Privacy** to stop selection handling and clear pending session drafts. Saved clips and preferences remain available. Local JSON import needs an explicit file choice and confirmation. It never uploads a file or follows a link. Users can remove clips in the side panel and reset preferences separately. Uninstalling does not delete files the user exported.
 
 ### When a request leaves the device
 

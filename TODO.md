@@ -11,6 +11,7 @@ Keep this checklist and [progress log](PROGRESS.md) current. Check only verified
 - [x] Add clean, plain, Markdown, attributed and merged copying.
 - [x] Implement and verify seven conversion families, including offline and stale rate behavior.
 - [x] Save and manage source-aware clips across tabs. Verify export, undo and concurrent writes.
+- [x] Move clips between installations with a local JSON preview, duplicate check, confirmation and undo.
 - [x] Render bilingual share images with source, distinct templates, long-text handling and PNG export.
 - [x] Verify global and site controls, toolbar customization, themes and both locales.
 - [x] Run real Chrome on local fixtures and multiple public websites. Review screenshots.

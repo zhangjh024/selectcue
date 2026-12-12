@@ -19,6 +19,8 @@ The initial distribution is on GitHub. The Chrome Web Store listing has not been
 
 Unpacked builds require manual updates. Export important clips first. Replace the files **in the same folder** and use **Reload** on the extensions page. Uninstalling clears local data.
 
+**Move clips between installations.** In Clips, clear the filter and any selection. Choose JSON and **Export shown**. In the other installation choose **Import → Choose JSON file**, check the source sites and counts, then choose **Add clips**. Existing clips are kept. Check the new collection before uninstalling the old version. Keep exports private. JSON files contain readable text and source links.
+
 ## Try it
 
 Select just the bold text in any line below. The same examples are available on the bundled welcome page.
@@ -38,7 +40,7 @@ For more examples, try the [conversion guide](docs/design/conversions.md). Some 
 | Check a source        | Search the original or a translation with eight engines. Narrow supported searches to the current site. Edit in the side panel, preview Wikipedia or Crossref, or follow a DOI, arXiv reference, PubMed ID or RFC. |
 | Copy with context     | Plain text, clean text, Markdown quote, Markdown link or text with a source. Combine clips in reading order.                                                                                                       |
 | Inspect a value       | Convert units, currencies, time zones, Unix timestamps, colors and encodings. Calculate arithmetic expressions locally.                                                                                            |
-| Collect across tabs   | Save the text, page title and cleaned link. Filter, reorder by time, select, remove, undo and export as Markdown, text or JSON.                                                                                    |
+| Collect across tabs   | Save the text, page title and cleaned link. Filter, reorder by time, select, remove, undo, export as Markdown, text or JSON and restore from a JSON export.                                                        |
 | Make a card           | Choose one of four templates and three image sizes. Edit both languages, toggle source credit and save a PNG. Longer passages can span several cards.                                                              |
 
 | [Conversion](docs/store/en/02-convert.png)                             | [Original source](docs/store/en/03-source.png)                                   |

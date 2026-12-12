@@ -12,7 +12,7 @@ Search the original text or a translation. Choose a search engine, edit the quer
 
 Keep the source with your notes
 
-Copy plain text, clean up broken lines or take a Markdown quote with its source. Save excerpts from different tabs in Clips. Each saved clip includes its page title, a cleaned link and the time you saved it. Filter, combine or export clips as Markdown, plain text or JSON. Turn a quote into a PNG card with an optional translation and source credit.
+Copy plain text, clean up broken lines or take a Markdown quote with its source. Save excerpts from different tabs in Clips. Each saved clip includes its page title, a cleaned link and the time you saved it. Filter, combine or export clips as Markdown, plain text or JSON. Restore clips locally from a JSON export when moving to a new installation. Turn a quote into a PNG card with an optional translation and source credit.
 
 Check a value in place
 
