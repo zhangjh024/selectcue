@@ -1,0 +1,17 @@
+{
+  "name": {
+    "message": "SelectCue 划词助手"
+  },
+  "description": {
+    "message": "选中文字，直接翻译、搜索、带出处复制、换算或跨页暂存。无需账号，无广告。"
+  },
+  "popup": {
+    "message": "SelectCue 划词助手"
+  },
+  "actions": {
+    "message": "显示选中文字的工具栏"
+  },
+  "clips": {
+    "message": "打开暂存夹"
+  }
+}

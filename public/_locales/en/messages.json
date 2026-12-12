@@ -1,0 +1,17 @@
+{
+  "name": {
+    "message": "SelectCue – Smart Text Selection"
+  },
+  "description": {
+    "message": "Select text to translate, search, copy with sources, convert values or save excerpts across tabs. No account or ads."
+  },
+  "popup": {
+    "message": "SelectCue controls"
+  },
+  "actions": {
+    "message": "Show actions for selected text"
+  },
+  "clips": {
+    "message": "Open saved clips"
+  }
+}

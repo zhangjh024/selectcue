@@ -1,0 +1,7 @@
+dist/
+artifacts/
+node_modules/
+.tmp/
+package-lock.json
+public/_locales/
+docs/research/

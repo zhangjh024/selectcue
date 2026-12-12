@@ -1,0 +1,33 @@
+{
+  "name": "selectcue",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Select text to translate, search, copy, convert, collect or share in Chrome.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/unit/*.test.ts",
+    "test:chrome": "npm run build && node tests/e2e/chrome.mjs",
+    "check": "npm run typecheck && npm test && npm run build",
+    "zip": "npm run check && node scripts/pack.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/node": "22.20.8",
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "lucide": "1.91.0",
+    "prettier": "3.10.2",
+    "puppeteer-core": "26.1.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3"
+  }
+}
