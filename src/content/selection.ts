@@ -1,4 +1,4 @@
-import { isPractice, practice } from '../core/consent.ts'
+import { guideURL, isPractice } from '../core/consent.ts'
 import { looksPrivate, rank } from '../core/rank.ts'
 import { MAX_TEXT, sourceTitle, sourceURL } from '../core/text.ts'
 import { language } from '../core/settings.ts'
@@ -68,9 +68,16 @@ function crossesEditor(range: Range) {
 function endpoints(s: Selection | null) {
   return s && !s.isCollapsed ? [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset] : null
 }
-function snapshot(sel: Selection | null, manual: boolean) {
+function snapshot(sel: Selection | null, manual: boolean, locale: ReturnType<typeof language>) {
   if (!sel || !sel.rangeCount || sel.isCollapsed || !sel.anchorNode || !sel.focusNode) return null
-  if (editable(sel.anchorNode) || editable(sel.focusNode) || editable(document.activeElement))
+  const demo = isPractice(location.href)
+  const practiceButton =
+    demo && manual && document.activeElement?.matches('.samples button[data-practice]')
+  if (
+    editable(sel.anchorNode) ||
+    editable(sel.focusNode) ||
+    (!practiceButton && editable(document.activeElement))
+  )
     return null
   const r = sel.getRangeAt(0)
   if (r.collapsed || !r.startContainer.isConnected || !r.endContainer.isConnected) return null
@@ -81,12 +88,19 @@ function snapshot(sel: Selection | null, manual: boolean) {
   const text = sel.toString().trim()
   if (!text || text.length > MAX_TEXT) return null
   if (!manual && looksPrivate(text)) return null
-  const demo = isPractice(location.href)
   if (demo && !document.querySelector('.samples')?.contains(r.commonAncestorContainer)) return null
-  const url = demo ? practice : sourceURL(location.href)
+  const url = demo ? guideURL(locale) : sourceURL(location.href)
   if (!url) return null
   const range = r.cloneRange()
-  const excerpt = { text, title: demo ? 'SelectCue · Try it' : sourceTitle(document.title), url }
+  const excerpt = {
+    text,
+    title: demo
+      ? locale === 'zh-CN'
+        ? 'SelectCue · 试着划选'
+        : 'SelectCue · Try it'
+      : sourceTitle(document.title),
+    url,
+  }
   const code = isCode(sel.anchorNode) && isCode(sel.focusNode)
   return { range, excerpt, code, dialog: modalAncestor(sel.anchorNode) }
 }
@@ -111,7 +125,12 @@ export function init() {
     pending++
     ui?.close()
   }
-  function activate(manual: boolean, modified = false, path?: EventTarget[]) {
+  function activate(
+    manual: boolean,
+    modified = false,
+    path?: EventTarget[],
+    example?: 'translate' | 'convert' | 'sources',
+  ) {
     dismiss()
     const last = recentRoot?.deref()
     if (!path && last?.isConnected) path = [last]
@@ -134,12 +153,12 @@ export function init() {
         const s = await request('settings', null)
         if (!s || key !== pending || href !== location.href || !isFocusOwner()) return
         if (!manual && (s.trigger === 'keyboard' || (s.trigger === 'modifier' && !modified))) return
-        const input = snapshot(selectionFrom(path), manual)
+        const locale = language(s)
+        const input = snapshot(selectionFrom(path), manual, locale)
         if (!input || !bounds(input.range)) return
         const { range, excerpt, code, dialog } = input
         const root = range.startContainer.getRootNode()
         recentRoot = root instanceof ShadowRoot ? new WeakRef(root) : undefined
-        const locale = language(s)
         const cues = rank(excerpt.text, s, locale, code)
         const surface: Surface = new Surface(
           excerpt,
@@ -154,6 +173,7 @@ export function init() {
         )
         ui = surface
         surface.show(manual, dialog, range.commonAncestorContainer)
+        if (example) perform(surface, example)
       } catch {
         // An update can invalidate the isolated world while the selection is pending.
         dismiss()
@@ -167,6 +187,30 @@ export function init() {
       manual ? 0 : 80,
     )
   }
+  // The packaged practice page has its own keyboard-accessible examples.
+  // There is no corresponding event or selector on websites.
+  if (isPractice(location.href))
+    document.addEventListener(
+      'click',
+      (event) => {
+        if (!event.isTrusted || !(event.target instanceof Element)) return
+        const b = event.target.closest<HTMLButtonElement>('.samples button[data-practice]')
+        const action = b?.dataset.practice
+        const sample = b?.parentElement?.querySelector('.example')
+        if (
+          !b ||
+          !sample ||
+          (action !== 'translate' && action !== 'convert' && action !== 'sources')
+        )
+          return
+        b.focus({ preventScroll: true })
+        const selection = document.getSelection()
+        if (!selection) return
+        selection.selectAllChildren(sample)
+        activate(true, false, undefined, action)
+      },
+      options,
+    )
   document.addEventListener(
     'pointerdown',
     (event) => {

@@ -209,3 +209,17 @@ button#accept,
     padding-top: 18px;
   }
 }
+
+button.sample-action {
+  color: var(--olive);
+  padding: 6px 10px;
+  background: var(--soft);
+  font-size: 13px;
+}
+.sample-action .icon {
+  width: 14px;
+  height: 14px;
+}
+button.sample-action:hover {
+  background: var(--active);
+}

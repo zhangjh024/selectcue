@@ -1,3 +1,5 @@
+import type { Locale } from './settings.ts'
+
 // Independent of preferences so resetting the toolbar cannot grant permission.
 const revision = 1
 export function approved(value: unknown) {
@@ -18,4 +20,9 @@ export const practice = project + '#try-it'
 export function isPractice(url: string | undefined) {
   return url === chrome.runtime.getURL('welcome.html')
 }
-export const privacyURL = project + '/blob/main/PRIVACY.md'
+export function privacyURL(locale: Locale) {
+  return project + (locale === 'zh-CN' ? '/blob/main/PRIVACY.zh-CN.md' : '/blob/main/PRIVACY.md')
+}
+export function guideURL(locale: Locale) {
+  return locale === 'zh-CN' ? project + '/blob/main/README.zh-CN.md#试着划选' : practice
+}

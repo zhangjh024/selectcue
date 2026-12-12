@@ -9,14 +9,14 @@ import {
   Check,
 } from 'lucide'
 import { landscape } from '../../docs/demo/landscape.js'
-import { consent, hasConsent, privacyURL, project } from '../core/consent.ts'
+import { consent, hasConsent, privacyURL, guideURL } from '../core/consent.ts'
 import { language, type Locale } from '../core/settings.ts'
 import { loadSettings, updateSettings } from '../core/storage.ts'
 import { app, brand, fatal, view } from '../ui/page.ts'
 import { el, link, icon, button } from '../ui/dom.ts'
 
 async function main() {
-  const prefs = await loadSettings()
+  let prefs = await loadSettings()
   let enabled = await hasConsent()
   let locale: Locale = language(prefs)
   const art = el('canvas')
@@ -37,10 +37,19 @@ async function main() {
     document.title = t('Welcome to SelectCue', '欢迎使用 SelectCue')
     const other = button(
       t('简体中文', 'English'),
-      () => {
-        locale = locale === 'en' ? 'zh-CN' : 'en'
-        draw()
-        page.querySelector<HTMLButtonElement>('.locale')?.focus()
+      async () => {
+        const value = locale === 'en' ? 'zh-CN' : 'en'
+        // Before consent this is only a preview. Afterwards use the same
+        // preference as the toolbar and other open extension pages.
+        other.disabled = true
+        try {
+          if (enabled) prefs = await updateSettings({ locale: value })
+          locale = value
+          draw()
+          page.querySelector<HTMLButtonElement>('.locale')?.focus()
+        } catch (error) {
+          fatal(error)
+        }
       },
       Languages,
       'locale quiet',
@@ -52,10 +61,17 @@ async function main() {
       next.tabIndex = -1
       const tryIt = link(
         t('Open the GitHub guide', '在 GitHub 查看指南'),
-        project + '#try-it',
+        guideURL(locale),
         'try',
         ArrowUpRight,
       )
+      function example(value: string, action: string, label: string) {
+        const b = el('button', 'sample-action', label, icon(MousePointer2))
+        b.type = 'button'
+        b.dataset.practice = action
+        b.setAttribute('aria-label', label + ' · ' + value)
+        return el('div', 'line', el('span', 'example', value), b)
+      }
       page.replaceChildren(
         intro,
         el(
@@ -67,21 +83,16 @@ async function main() {
             'p',
             'lead',
             t(
-              'Drag across a highlighted example to try the toolbar here.',
-              '试着划选下方标出的文字，看看工具栏如何随内容变化。',
+              'Select the highlighted text or try an action below.',
+              '试着划选下方标出的文字，也可以直接点击右侧操作。',
             ),
           ),
           el(
             'div',
             'samples',
-            el('div', 'line', el('span', 'example', 'attention residue'), t('Translate', '翻译')),
-            el('div', 'line', el('span', 'example', '12.5 miles'), t('Convert', '换算')),
-            el(
-              'div',
-              'line',
-              el('span', 'example', 'RFC 9110'),
-              t('Find the original', '查找原文'),
-            ),
+            example('attention residue', 'translate', t('Translate', '翻译')),
+            example('12.5 miles', 'convert', t('Convert', '换算')),
+            example('RFC 9110', 'sources', t('Find the original', '找原文')),
           ),
           el(
             'p',
@@ -115,7 +126,7 @@ async function main() {
         other.disabled = true
         try {
           const selected = locale === language(prefs) ? prefs.locale : locale
-          await updateSettings({ enabled: true, locale: selected })
+          prefs = await updateSettings({ enabled: true, locale: selected })
           await consent(true)
           // Best effort. The browser can deny protection from storage eviction.
           void navigator.storage.persist?.().catch(() => {})
@@ -184,7 +195,7 @@ async function main() {
         ),
       ),
     )
-    const policy = link(t('Privacy policy', '隐私说明'), privacyURL, 'policy', ArrowUpRight)
+    const policy = link(t('Privacy policy', '隐私说明'), privacyURL(locale), 'policy', ArrowUpRight)
     page.replaceChildren(
       intro,
       el(
@@ -212,15 +223,22 @@ async function main() {
   }
   draw()
   requestAnimationFrame(() => landscape(art, 0))
+  let revision = 0
+  async function sync() {
+    const token = ++revision
+    const [permitted, next] = await Promise.all([hasConsent(), loadSettings()])
+    if (token !== revision) return
+    const changed =
+      enabled !== permitted ||
+      (permitted && (language(next) !== locale || next.theme !== prefs.theme))
+    prefs = next
+    enabled = permitted
+    if (enabled) locale = language(next)
+    if (changed) draw()
+  }
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.approval)
-      void hasConsent()
-        .then((value) => {
-          if (enabled === value) return
-          enabled = value
-          draw()
-        })
-        .catch(fatal)
+    if (area === 'local' && (changes.approval || (enabled && changes.settings)))
+      void sync().catch(fatal)
   })
 }
 void main().catch(fatal)

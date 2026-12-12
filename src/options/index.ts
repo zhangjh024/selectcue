@@ -587,7 +587,7 @@ async function main() {
       el(
         'div',
         'inline',
-        link(t('Privacy policy', '隐私说明'), privacyURL, '', Shield),
+        link(t('Privacy policy', '隐私说明'), privacyURL(locale), '', Shield),
         link('GitHub', project, '', ExternalLink),
         button(
           allowed

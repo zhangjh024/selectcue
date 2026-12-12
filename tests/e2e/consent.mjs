@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { delay, selectText, shot, waitFor, welcomePage } from './harness.mjs'
+import { delay, selectText, shot, surface, waitFor, welcomePage } from './harness.mjs'
 
 export async function run({
   browser,
@@ -35,6 +35,11 @@ export async function run({
   for (const locale of ['en', 'zh-CN']) {
     if (locale === 'zh-CN') await first.click('.locale')
     assert.equal(await first.evaluate(() => document.documentElement.lang), locale)
+    assert.equal(
+      await first.$eval('.policy', (a) => a.href.split('/').at(-1)),
+      locale === 'en' ? 'PRIVACY.md' : 'PRIVACY.zh-CN.md',
+    )
+    assert.deepEqual(await settings.evaluate(() => chrome.storage.local.get(null)), {})
     const hits = await first.evaluate(async () => {
       const audit = await axe.run(document, {
         runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
@@ -57,6 +62,7 @@ export async function run({
   await popup.waitForSelector('.setup', { timeout: 5000 })
   await popup.click('.setup')
   const second = await welcomePage(browser, home)
+  second.setDefaultTimeout(5500)
   point(second)
   await second.click('#accept')
   await second.waitForSelector('.ready')
@@ -67,6 +73,44 @@ export async function run({
   await uiText(practice, '.em', /residuo de atención/)
   await shot(second, 'first-run')
   await dismiss(second, practice)
+  await second.click('.locale')
+  await second.waitForFunction(() => document.documentElement.lang === 'zh-CN')
+  await waitFor(
+    () => storage('settings'),
+    (v) => v.locale === 'zh-CN',
+  )
+  assert.equal(
+    await second.$eval('.try', (a) => decodeURI(a.href).endsWith('/README.zh-CN.md#试着划选')),
+    true,
+  )
+  await settings.waitForSelector('#privacy a[href$="PRIVACY.zh-CN.md"]')
+  await shot(second, 'ready-zh')
+  for (const [action, key, match] of [
+    ['translate', 'Enter', /注意力残留/],
+    ['convert', 'Space', /20\.1168/],
+    ['sources', 'Enter', /rfc-editor/],
+  ]) {
+    await second.focus('[data-practice="' + action + '"]')
+    await second.keyboard.press(key)
+    const panel = await surface(second)
+    await uiText(panel, '.panel', match)
+    assert.ok((await panel.inspect()).active, 'keyboard toolbar has focus')
+    if (action === 'translate') await shot(second, 'practice-zh')
+    await second.keyboard.press('Escape')
+    await second.keyboard.press('Escape')
+    await second.waitForSelector('[data-selectcue]', { hidden: true })
+    assert.equal(await second.evaluate(() => document.activeElement.dataset.practice), action)
+    await panel.detach()
+  }
+  await settings.bringToFront()
+  await settings.select('#basics select', 'en')
+  await waitFor(
+    () => second.evaluate(() => document.documentElement.lang),
+    (lang) => lang === 'en',
+  )
+  log(
+    'Language changes sync after consent. All three local examples work with the keyboard and return focus.',
+  )
   await web.bringToFront()
   await web.mouse.click(1, 1)
   const a = await bar(web, '#words', 'attention residue')
