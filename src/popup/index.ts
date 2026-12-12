@@ -1,0 +1,140 @@
+import './style.css'
+import { Settings2, Layers, LockKeyhole, ArrowRight, Globe, Keyboard } from 'lucide'
+import { isEnabled, matchesSite, type Settings } from '../core/settings.ts'
+import { loadClips, loadSettings, updateSettings } from '../core/storage.ts'
+import { button, el, icon } from '../ui/dom.ts'
+import { app, brand, fatal, view, toggle, triggers, segmented, notice } from '../ui/page.ts'
+
+async function main() {
+  const [s, list, tabs, commands] = await Promise.all([
+    loadSettings(),
+    loadClips(),
+    chrome.tabs.query({ active: true, currentWindow: true }),
+    chrome.commands.getAll(),
+  ])
+  const tab = tabs[0]
+  let host = ''
+  if (tab?.id !== undefined) {
+    try {
+      host = (await chrome.tabs.sendMessage(tab.id, { cue: 'site' }, { frameId: 0 })) || ''
+    } catch {
+      /* Browser-internal page. */
+    }
+  }
+  const t = view(s)
+  const hotkey = commands.find((c) => c.name === 'show-actions')?.shortcut || t('Not set', '未分配')
+  document.title = t('SelectCue controls', 'SelectCue 划词助手')
+  const settings = async () => {
+    try {
+      await chrome.runtime.openOptionsPage()
+      window.close()
+    } catch {
+      fatal()
+    }
+  }
+  const openPanel = async () => {
+    try {
+      await chrome.sidePanel.open({ windowId: tab.windowId })
+      window.close()
+    } catch {
+      await chrome.tabs.create({ url: chrome.runtime.getURL('panel.html') })
+      window.close()
+    }
+  }
+  async function set(patch: Partial<Settings>) {
+    try {
+      const active = document.activeElement as HTMLElement | null
+      const focusId = active?.getAttribute('data-value') || active?.closest('label')?.id
+      await updateSettings(patch)
+      if (tab?.id !== undefined && host)
+        try {
+          await chrome.tabs.sendMessage(tab.id, { cue: 'dismiss' })
+        } catch {
+          /* tab may have changed */
+        }
+      await main()
+      if (focusId)
+        app
+          .querySelector<HTMLElement>('[data-value="' + focusId + '"], #' + focusId + ' input')
+          ?.focus()
+    } catch {
+      notice(t('Unable to save. Reopen this menu.', '保存失败，请重新打开扩展。'), undefined, true)
+    }
+  }
+  function setSite(enabled: boolean) {
+    const next = enabled ? s.exclude.filter((h) => h !== host) : [host, ...s.exclude]
+    const include = s.siteMode === 'include' && enabled ? [host, ...s.include] : s.include
+    void set({ exclude: next, include })
+  }
+  const global = toggle(
+    t('Selection toolbar', '划词工具栏'),
+    s.enabled,
+    (v) => void set({ enabled: v }),
+  )
+  global.id = 'global'
+  const blocked = matchesSite(
+    host,
+    s.exclude.filter((h) => h !== host),
+  )
+  const site = toggle(host, isEnabled({ ...s, enabled: true }, host), setSite)
+  site.id = 'site'
+  site.querySelector('input')!.disabled = blocked || !s.enabled
+  const permission = host
+    ? el('div', 'site', icon(Globe), site)
+    : el(
+        'p',
+        'small',
+        t(
+          'Try a regular web page. Refresh tabs opened before installation.',
+          '请在普通网页上试用。安装前已打开的标签页需要刷新。',
+        ),
+      )
+  const clips = button(
+    t('Open clips', '打开暂存夹'),
+    () => void openPanel(),
+    Layers,
+    'primary clips',
+  )
+  clips.append(el('span', 'total', String(list.length)), icon(ArrowRight))
+  app.replaceChildren(
+    el(
+      'header',
+      'row',
+      brand(),
+      button(t('Settings', '设置'), () => void settings(), Settings2, 'square quiet', true),
+    ),
+    el(
+      'section',
+      'box',
+      global,
+      permission,
+      blocked
+        ? el('p', 'small', t('A parent domain is paused in settings.', '父域名已在设置中停用。'))
+        : null,
+    ),
+    el(
+      'section',
+      'box',
+      el(
+        'div',
+        'row',
+        el('h2', '', t('Show actions', '触发方式')),
+        el('span', 'inline quiet small', icon(Keyboard), hotkey),
+      ),
+      segmented(
+        t('Show actions', '触发方式'),
+        triggers(t),
+        s.trigger,
+        (v) => void set({ trigger: v }),
+      ),
+    ),
+    clips,
+    el(
+      'p',
+      'privacy small',
+      icon(LockKeyhole),
+      t('Selecting text alone sends nothing.', '仅划词不会向外发送内容。'),
+    ),
+  )
+}
+void main().catch(fatal)

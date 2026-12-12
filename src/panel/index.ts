@@ -1,0 +1,375 @@
+import './style.css'
+import {
+  Bookmark,
+  Settings2,
+  Copy,
+  Share,
+  Trash2,
+  Search,
+  X,
+  Download,
+  ArrowUpRight,
+  Check,
+  CheckCheck,
+  FilterX,
+} from 'lucide'
+import {
+  button,
+  el,
+  link,
+  local,
+  select,
+  option,
+  icon,
+  formatLabels,
+  type Label,
+} from '../ui/dom.ts'
+import { app, view, notice, fatal, copy, brand } from '../ui/page.ts'
+import { loadSettings, loadClips, restoreClips, deleteClips, openCard } from '../core/storage.ts'
+import { combine, compact, formatClip, formats, type Format, type Clip } from '../core/text.ts'
+import { language, parseSettings } from '../core/settings.ts'
+
+function exportFile(items: Clip[], type: string) {
+  const data =
+    type === 'json'
+      ? JSON.stringify(items, null, 2)
+      : combine(items, type === 'md' ? 'markdown' : 'source') + '\n'
+  const contentType =
+    type === 'json' ? 'application/json' : type === 'md' ? 'text/markdown' : 'text/plain'
+  const url = URL.createObjectURL(new Blob([data], { type: contentType + ';charset=utf-8' }))
+  const a = el('a')
+  a.href = url
+  a.download = 'selectcue-' + new Date().toISOString().slice(0, 10) + '.' + type
+  a.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000)
+}
+async function main() {
+  const settings = await loadSettings()
+  let t: Label = view(settings)
+  let locale = language(settings)
+  let clips: Clip[] = []
+  let visible: Clip[] = []
+  let marked = new Set<string>()
+  let batch: Format = 'markdown'
+  let type = 'md'
+  let revision = 0
+  let shown = 30
+  const count = el('span', 'pill')
+  const query = el('input')
+  query.type = 'search'
+  query.autocomplete = 'off'
+  const search = el('div', 'search', icon(Search), query)
+  const body = el('section', 'body')
+  const bar = el('footer')
+  const label = el('span', 'stat')
+  const tools = el('div', 'row selection')
+  const toolbar = el('section', 'head')
+  const title = el('h1', '')
+  function patchText() {
+    title.textContent = t('Clips', '暂存夹')
+    document.title = title.textContent + ' · SelectCue'
+    query.placeholder = t('Filter by text, site or title', '搜索片段、网站或标题')
+    query.setAttribute('aria-label', query.placeholder)
+    const prefs = button(
+      t('Settings', '设置'),
+      () => {
+        void chrome.runtime.openOptionsPage().catch(fatal)
+      },
+      Settings2,
+      'square quiet',
+      true,
+    )
+    toolbar.replaceChildren(
+      el('div', 'row', brand(), prefs),
+      el('div', 'inline', title, count),
+      search,
+      tools,
+    )
+  }
+  function chooseAll() {
+    const all = visible.every((c) => marked.has(c.id))
+    for (const c of visible)
+      if (all) marked.delete(c.id)
+      else marked.add(c.id)
+    renderList(true)
+    tools.querySelector('button')?.focus({ preventScroll: true })
+  }
+  function refreshControls() {
+    const total = marked.size
+    const items = clips.filter((c) => marked.has(c.id))
+    count.textContent = String(clips.length)
+    const all = visible.length > 0 && visible.every((c) => marked.has(c.id))
+    label.textContent = total
+      ? total + t(' selected', ' 条已选')
+      : visible.length + t(' shown', ' 条结果')
+    const allButton = button(
+      all ? t('Deselect shown', '取消全选') : t('Select all', '全选'),
+      chooseAll,
+      all ? Check : CheckCheck,
+      'quiet',
+    )
+    allButton.disabled = !visible.length
+    tools.replaceChildren(
+      allButton,
+      el(
+        'div',
+        'inline',
+        label,
+        total
+          ? button(
+              t('Clear selection', '清除选择'),
+              () => {
+                marked.clear()
+                renderList(true)
+              },
+              X,
+              'square quiet',
+              true,
+            )
+          : undefined,
+      ),
+    )
+    const clear = button(
+      t('Delete selected', '删除选中片段'),
+      () => void remove([...marked]),
+      Trash2,
+      'square danger',
+      true,
+    )
+    clear.disabled = !total
+    const format = select(
+      t('Copy format', '复制格式'),
+      formats.map((f) => option(f, t(formatLabels[f][1], formatLabels[f][2]))),
+      batch,
+      (value) => {
+        batch = value as Format
+      },
+    )
+    const merge = button(
+      t('Copy', '合并复制') + (total ? ' · ' + total : ''),
+      () => void copy(t, combine(items, batch)),
+      Copy,
+      'primary',
+    )
+    merge.disabled = !total
+    merge.title = t('Copy selected excerpts in newest-first order', '按时间从新到旧复制所选片段')
+    const exportSet = total ? items : visible
+    const download = button(
+      total ? t('Export selected', '导出所选') : t('Export shown', '导出结果'),
+      () => exportFile(exportSet, type),
+      Download,
+      'soft',
+    )
+    download.disabled = !exportSet.length
+    const saveAs = select(
+      t('Export format', '导出格式'),
+      ['md', 'txt', 'json'].map((v) => option(v, v === 'md' ? 'Markdown' : v.toUpperCase())),
+      type,
+      (v) => {
+        type = v
+      },
+    )
+    bar.replaceChildren(
+      el('div', 'row batch', format, merge, clear),
+      el('div', 'row export', saveAs, download),
+      el(
+        'p',
+        'small',
+        t(
+          'Saved on this device. Sources keep titles and cleaned URLs.',
+          '仅保存在本机，来源包含标题和清理后的链接。',
+        ),
+      ),
+    )
+  }
+  function fail() {
+    notice(t('Could not complete that action.', '操作失败，请稍后重试。'), undefined, true)
+  }
+  async function remove(ids: string[]) {
+    if (!ids.length) return
+    try {
+      const gone = await deleteClips(ids)
+      if (!gone.length) return
+      const undo = button(t('Undo', '撤销'), async () => {
+        undo.disabled = true
+        try {
+          await restoreClips(gone)
+          notice(t('Restored', '已恢复'))
+        } catch {
+          fail()
+        }
+      })
+      notice(gone.length + t(' removed', ' 条已移除'), undo)
+    } catch {
+      fail()
+    }
+  }
+  function card(c: Clip) {
+    const selected = marked.has(c.id)
+    const check = el('input')
+    check.type = 'checkbox'
+    check.checked = selected
+    check.setAttribute('aria-label', t('Select ', '选择 ') + compact(c.text, 45))
+    const quote = el('p', 'quote', compact(c.text, 340))
+    quote.dir = 'auto'
+    const top = el('label', 'top', check, quote)
+    const node = el('article', 'paper clip' + (selected ? ' chosen' : ''), top)
+    check.addEventListener('change', () => {
+      if (check.checked) marked.add(c.id)
+      else marked.delete(c.id)
+      node.classList.toggle('chosen', check.checked)
+      refreshControls()
+    })
+    if (c.text.replace(/\s+/g, ' ').length > 340) {
+      let expanded = false
+      const expand = button(
+        t('Show full text', '完整内容'),
+        () => {
+          expanded = !expanded
+          quote.textContent = expanded ? c.text : compact(c.text, 340)
+          expand.textContent = expanded ? t('Show less', '收起') : t('Show full text', '完整内容')
+          expand.setAttribute('aria-expanded', String(expanded))
+        },
+        undefined,
+        'readmore olive',
+      )
+      expand.setAttribute('aria-expanded', 'false')
+      node.append(expand)
+    }
+    const host = new URL(c.url).hostname
+    const source = link(host, c.url, 'source', ArrowUpRight)
+    source.title = c.title + '\n' + c.url
+    const cardAction = button(
+      t('Create card', '制作分享卡片'),
+      () => void openCard(c).catch(fail),
+      Share,
+      'square quiet',
+      true,
+    )
+    const copyOne = button(
+      t('Copy plain text', '复制纯文本'),
+      () => void copy(t, formatClip(c, 'plain')),
+      Copy,
+      'square quiet',
+      true,
+    )
+    const trash = button(
+      t('Remove', '移除'),
+      () => void remove([c.id]),
+      Trash2,
+      'square quiet',
+      true,
+    )
+    const date = new Date(c.created)
+    const stamp = el(
+      'time',
+      '',
+      date.toLocaleDateString(locale, { month: 'short', day: 'numeric' }),
+    )
+    stamp.dateTime = date.toISOString()
+    stamp.title = date.toLocaleString(locale)
+    node.append(
+      el('div', 'byline', source, stamp),
+      el(
+        'div',
+        'row meta',
+        el('span', 'title', c.title),
+        el('div', 'inline', copyOne, cardAction, trash),
+      ),
+    )
+    return node
+  }
+  function renderList(keep = false) {
+    const saved = body.scrollTop
+    const q = query.value.toLocaleLowerCase().trim()
+    visible = clips.filter(
+      (c) => !q || [c.text, c.url, c.title].some((s) => s.toLocaleLowerCase().includes(q)),
+    )
+    search.hidden = !clips.length
+    tools.hidden = !clips.length
+    bar.hidden = !clips.length
+    refreshControls()
+    if (!visible.length) {
+      body.replaceChildren(
+        el(
+          'div',
+          'empty',
+          el('div', 'empty-icon', icon(q ? FilterX : Bookmark)),
+          el('h2', '', q ? t('No matches', '没有匹配结果') : t('Keep a passage', '收集第一段文字')),
+          el(
+            'p',
+            '',
+            q
+              ? t('Try another word or domain.', '试试其他文字或域名。')
+              : t(
+                  'Select text on a web page and choose Save. Look in More actions if it is hidden.',
+                  '在网页上选中文字，点击「暂存」。工具栏里没有时，可在「更多操作」中找到它。',
+                ),
+          ),
+          q
+            ? button(
+                t('Clear filter', '清空搜索'),
+                () => {
+                  query.value = ''
+                  renderList()
+                },
+                X,
+                'soft',
+              )
+            : el(
+                'p',
+                'small',
+                t(
+                  'Clips stay in this browser until you remove them or uninstall SelectCue.',
+                  '内容保存在本浏览器中，直到你手动移除或卸载扩展。',
+                ),
+              ),
+        ),
+      )
+    } else {
+      body.replaceChildren(...visible.slice(0, shown).map(card))
+      if (shown < visible.length)
+        body.append(
+          button(
+            t('Show more', '加载更多'),
+            () => {
+              shown += 30
+              renderList(true)
+            },
+            undefined,
+            'more soft',
+          ),
+        )
+    }
+    body.scrollTop = keep ? saved : 0
+  }
+  async function refresh() {
+    const key = ++revision
+    const latest = await loadClips()
+    if (key !== revision) return
+    clips = latest
+    const ids = new Set(clips.map((x) => x.id))
+    marked = new Set([...marked].filter((id) => ids.has(id)))
+    if (!clips.length) query.value = ''
+    renderList(true)
+  }
+  query.addEventListener('input', () => {
+    shown = 30
+    renderList()
+  })
+  patchText()
+  app.replaceChildren(toolbar, body, bar)
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return
+    if (changes.settings) {
+      locale = language(parseSettings(changes.settings.newValue))
+      t = local(locale)
+      view(parseSettings(changes.settings.newValue))
+      patchText()
+      renderList(true)
+    }
+    if (changes.clips) void refresh().catch(fatal)
+  })
+  await refresh()
+}
+void main().catch(fatal)

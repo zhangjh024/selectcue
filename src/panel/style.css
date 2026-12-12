@@ -1,0 +1,261 @@
+@import '../ui/base.css';
+:root {
+  background: var(--paper);
+}
+#app {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 660px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 17px;
+}
+.head {
+  flex: none;
+}
+.head > .row:first-child {
+  margin: 16px 0 18px;
+}
+.brand {
+  font-size: 18px;
+}
+.brand img {
+  width: 29px;
+  height: 29px;
+}
+h1 {
+  font-size: 22px;
+}
+.pill {
+  font-variant-numeric: tabular-nums;
+}
+.search {
+  position: relative;
+  margin-top: 14px;
+}
+.search .icon {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  width: 16px;
+  color: var(--muted);
+}
+input[type='search'] {
+  padding: 8px 12px 8px 35px;
+  background: var(--soft);
+  height: 39px;
+  width: 100%;
+  font-size: 13px;
+}
+.selection {
+  margin: 6px 0;
+}
+.selection > button {
+  margin-left: -7px;
+  font-weight: 510;
+  font-size: 12px;
+  padding-inline: 7px;
+}
+.stat,
+time {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 2px 4px 8px;
+  margin: 0 -4px;
+}
+.clip {
+  margin-bottom: 11px;
+  border-radius: 14px;
+  box-shadow: 0 2px 5px #16201206;
+  padding: 14px 13px 8px;
+  user-select: text;
+}
+.clip.chosen {
+  border-color: #94b356;
+  background: color-mix(in srgb, var(--active) 24%, var(--paper));
+}
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.top input {
+  margin-top: 3px;
+  flex: none;
+}
+.quote {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.55;
+  min-width: 0;
+}
+.readmore {
+  margin: 2px 0 0 19px;
+  font-size: 12px;
+  padding: 2px 7px;
+  min-height: 25px;
+}
+.byline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 13px;
+}
+.source {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--olive);
+  font-weight: 530;
+  font-size: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.source .icon {
+  width: 14px;
+  height: 14px;
+}
+.meta {
+  margin-top: 6px;
+  border-top: var(--border);
+  padding-top: 5px;
+  gap: 6px;
+}
+.title {
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+}
+.meta .inline,
+.selection .inline {
+  gap: 2px;
+  flex-wrap: nowrap;
+}
+.meta .inline {
+  margin-right: -4px;
+  flex: none;
+}
+.inline button {
+  width: 29px;
+  min-height: 29px;
+}
+.inline button .icon {
+  width: 15px;
+  height: 15px;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  max-width: 270px;
+  margin: clamp(25px, 12vh, 100px) auto;
+}
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  color: var(--olive);
+  background: var(--active);
+  margin-bottom: 7px;
+}
+.empty-icon .icon {
+  width: 25px;
+  height: 25px;
+}
+.empty p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.empty p.small {
+  font-size: 12px;
+  margin-top: 14px;
+  border-top: var(--border);
+  padding-top: 12px;
+}
+.more {
+  width: 100%;
+}
+footer {
+  padding: 15px 0 12px;
+  border-top: var(--border);
+}
+footer .row {
+  gap: 6px;
+}
+footer select {
+  font-size: 12px;
+  height: 37px;
+  flex: 1;
+  padding: 5px;
+}
+footer button {
+  white-space: nowrap;
+  min-height: 37px;
+  padding: 5px 9px;
+}
+footer button.primary {
+  padding: 6px 12px;
+}
+.export {
+  margin: 8px 0;
+}
+.snack {
+  bottom: 142px;
+}
+@media (max-height: 520px) {
+  .head > .row:first-child {
+    margin: 5px 0;
+  }
+  .head > .inline {
+    display: none;
+  }
+  .search {
+    margin-top: 2px;
+  }
+  .selection {
+    margin: 1px 0;
+  }
+  footer {
+    padding: 7px 0;
+  }
+  footer p {
+    display: none;
+  }
+  .snack {
+    bottom: 101px;
+  }
+}
+@media (max-width: 310px) {
+  #app {
+    padding: 0 10px;
+  }
+  footer button.primary {
+    padding: 5px;
+  }
+  footer .row .icon:not(.danger .icon) {
+    display: none;
+  }
+  .meta {
+    gap: 2px;
+  }
+}
