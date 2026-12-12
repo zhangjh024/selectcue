@@ -92,13 +92,13 @@ export async function run({
   log('Copy formats and honest blocked-clipboard fallback with sanitized source')
   if (process.env.CLIPBOARD_TEST === '1') {
     await p.bringToFront()
-    await browser
-      .defaultBrowserContext()
-      .overridePermissions(origin, ['clipboard-read', 'clipboard-write'])
+    const copy = await bar(p, '#words', 'attention residue')
+    // Exercise the normal user gesture with Chrome's default write policy.
+    // Grant the test origin read access only after a successful write.
+    await copy.action('copy')
+    await uiText(copy, '.toast', /Copied/)
     try {
-      const copy = await bar(p, '#words', 'attention residue')
-      await copy.action('copy')
-      await uiText(copy, '.toast', /Copied/)
+      await browser.defaultBrowserContext().overridePermissions(origin, ['clipboard-read'])
       // Return only equality against our just-written fixture.
       assert.equal(
         await p.evaluate(

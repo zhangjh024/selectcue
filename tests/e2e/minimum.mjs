@@ -12,6 +12,7 @@ const dist = path.resolve(process.env.EXTENSION_DIR || 'dist')
 const browser = await puppeteer.launch({
   executablePath,
   pipe: true,
+  dumpio: process.env.CI === 'true',
   headless: true,
   enableExtensions: true,
   protocolTimeout: 18000,

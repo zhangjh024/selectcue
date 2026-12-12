@@ -8,7 +8,8 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    # The archived browser needs unprivileged user namespaces for its sandbox.
+    runs-on: ubuntu-22.04
     timeout-minutes: 10
     env:
       EXPECTED_CHROME: 120.0.6099.109
@@ -27,10 +28,7 @@ jobs:
           curl --fail --silent --show-error --retry 3 --proto '=https' \
             "https://storage.googleapis.com/chrome-for-testing-public/$EXPECTED_CHROME/linux64/chrome-linux64.zip" \
             --output "$RUNNER_TEMP/chrome.zip"
-          # Fixed Google Storage object digest and length for this release.
-          echo "e321946bdd7ab1ff65e43c07b34b9a8e  $RUNNER_TEMP/chrome.zip" | md5sum -c -
-          test "$(stat -c %s "$RUNNER_TEMP/chrome.zip")" -eq 150168300
-          sha256sum "$RUNNER_TEMP/chrome.zip"
+          echo "bcb22c5242aabf184c6fadd86ee58b3ae35739177edac9de3938ed33791d4ddf  $RUNNER_TEMP/chrome.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/chrome.zip" -d "$RUNNER_TEMP"
           unzip -q artifacts/selectcue-*.zip -d artifacts/unpacked
           export CHROME_PATH="$RUNNER_TEMP/chrome-linux64/chrome"
