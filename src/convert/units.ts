@@ -46,8 +46,8 @@ function prepareUnits() {
     ['dm', 0.1, '分米', 'Decimeters', 'decimeter|decimetre|decimetres', 'in cm'],
     ['cm', 0.01, '厘米', 'Centimeters', '公分|centimeter|centimetre|centimetres', 'in ft'],
     ['mm', 0.001, '毫米', 'Millimeters', 'millimeter|millimetre|millimetres', 'in cm'],
-    ['ft', 0.3048, '英尺', 'Feet', "foot|'|′", 'm cm'],
-    ['in', 0.0254, '英寸', 'Inches', 'inch|"|″', 'cm mm'],
+    ['ft', 0.3048, '英尺', 'Feet', "foot|'|′|’", 'm cm'],
+    ['in', 0.0254, '英寸', 'Inches', 'inch|"|″|”', 'cm mm'],
     ['yd', 0.9144, '码', 'Yards', 'yard|yds', 'm ft'],
     ['nmi', 1852, '海里', 'Nautical miles', 'nautical mile', 'km mi'],
   ])
@@ -198,21 +198,27 @@ interface UnitInput {
 }
 
 export function parseUnit(text: string): UnitInput | null {
-  if (!/^[+-]?\.?\d/.test(text) || !/[\p{L}°℃℉'′"″]/u.test(text)) return null
+  if (!/^[+-]?\.?\d/.test(text) || !/[\p{L}°℃℉'′’"″”]/u.test(text)) return null
   prepareUnits()
+  // Explicit separators take precedence because "in" can also mean inches.
+  let parts = text.split(/ to | ?(?:→|->|换算成|换成|转为|转) ?/i)
+  if (parts.length === 1) parts = text.split(/ in /i)
+  if (parts.length > 2) return null
+  const target = parts.length === 2 ? findUnit(parts[1]) : undefined
+  if (parts.length === 2 && !target) return null
   const compound = /^(\d{1,3}) ?(?:ft|feet|['′’]) ?(\d{1,2}(?:\.\d+)?) ?(?:in|inches|["″”])$/i.exec(
-    text,
+    parts[0],
   )
-  if (compound && Number(compound[2]) < 12) {
+  if (compound) {
+    if (Number(compound[2]) >= 12 || (target && target.family !== 'length')) return null
     return {
       kind: 'unit',
       amount: Number(compound[1]) + Number(compound[2]) / 12,
       unit: units.get('ft')!,
-      title: text,
+      title: parts[0],
+      target,
     }
   }
-  const parts = text.split(/ to | ?(?:→|->|换算成|换成|转为|转) ?/i)
-  if (parts.length > 2) return null
   const match = /^([+-]?[\d.,]+) ?([^\d., +\-].*)$/.exec(parts[0])
   if (!match) return null
   const unit = findUnit(match[2])
@@ -221,9 +227,7 @@ export function parseUnit(text: string): UnitInput | null {
   if (amount === null) return null
   if (unit.family === 'temperature' && amount * unit.scale + unit.offset < -273.1500000001)
     return null
-  if (parts.length === 1) return { kind: 'unit', unit, amount }
-  const target = findUnit(parts[1])
-  if (!target || unit === target || target.family !== unit.family) return null
+  if (target && (unit === target || target.family !== unit.family)) return null
   return { kind: 'unit', unit, amount, target }
 }
 

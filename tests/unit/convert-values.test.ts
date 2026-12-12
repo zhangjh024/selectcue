@@ -4,6 +4,7 @@ import {
   classifyConversion,
   convert,
   currencyCodes,
+  currencySourceOptions,
   getCurrencyPair,
   type RateTable,
 } from '../../src/convert/index.ts'
@@ -236,4 +237,52 @@ test('unit recognizer rejects mixed dimensions, impossible temperatures and misl
     '10:30',
   ]
   for (const text of invalid) assert.equal(classifyConversion(text), null, text)
+})
+
+test('source overrides are restricted to ambiguous symbols and agree with actual quotes', () => {
+  const dollars = ['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'MXN']
+  assert.deepEqual(currencySourceOptions('$20'), dollars)
+  assert.deepEqual(currencySourceOptions('20 $'), dollars)
+  assert.deepEqual(currencySourceOptions('¥20'), ['JPY', 'CNY'])
+  assert.deepEqual(currencySourceOptions('￥20'), ['CNY', 'JPY'])
+  for (const code of dollars) {
+    assert.equal(getCurrencyPair('$1', 'EUR', code)?.from, code)
+    assert.equal(getCurrencyPair('1$', 'EUR', code)?.from, code)
+  }
+  assert.deepEqual(getCurrencyPair('$10', 'USD', 'JPY'), { from: 'USD', to: 'EUR' })
+  assert.deepEqual(getCurrencyPair('$10', 'CAD', 'cad'), { from: 'CAD', to: 'USD' })
+  assert.deepEqual(getCurrencyPair('$10 to CAD', 'EUR', 'CAD'), { from: 'USD', to: 'CAD' })
+  assert.ok(!currencySourceOptions('$10 to CAD').includes('CAD'))
+  assert.equal(getCurrencyPair('¥10 to JPY')?.from, 'CNY')
+  assert.deepEqual(currencySourceOptions('¥10 to JPY'), [])
+  assert.deepEqual(getCurrencyPair('￥10兑人民币'), { from: 'JPY', to: 'CNY' })
+  for (const [text, expected] of [
+    ['USD $10', 'USD'],
+    ['US$10', 'USD'],
+    ['HK$10', 'HKD'],
+    ['CAD $20', 'CAD'],
+    ['$20 AUD', 'AUD'],
+    ['20 dollars', 'USD'],
+    ['CNY ¥20', 'CNY'],
+    ['¥20元', 'CNY'],
+    ['￥20日元', 'JPY'],
+    ['20人民币', 'CNY'],
+    ['2.5万美元', 'USD'],
+    ['€10', 'EUR'],
+  ]) {
+    assert.deepEqual(currencySourceOptions(text), [], text)
+    assert.equal(getCurrencyPair(text, 'GBP', 'NZD')?.from, expected, text)
+    assert.equal(getCurrencyPair(text, 'GBP', 'JPY')?.from, expected, text)
+  }
+  for (const invalid of ['$', 'USD €12', '¥2 EUR', 'bad', '$1\nUSD', '1'.repeat(193) + '$'])
+    assert.deepEqual(currencySourceOptions(invalid), [], invalid)
+  const fromYuan = convert('¥722.84', { ...options, sourceCurrency: 'CNY', targetCurrency: 'EUR' })!
+  assert.equal(fromYuan.title, '722.84 CNY → EUR')
+  assert.equal(fromYuan.rows[0].value, 'EUR 100.00')
+  const fromYen = convert('￥174.42', { ...options, sourceCurrency: 'JPY', targetCurrency: 'EUR' })!
+  assert.equal(fromYen.rows[0].value, 'EUR 1.00')
+  const fromCanadian = convert('$10', { ...options, sourceCurrency: 'CAD', targetCurrency: 'EUR' })!
+  assert.equal(fromCanadian.title, '10 CAD → EUR')
+  assert.deepEqual(fromCanadian.rows, [])
+  assert.equal(convert('2.5万美元兑欧元', options)?.rows[0].value, 'EUR 23,105.36')
 })

@@ -18,6 +18,8 @@ export interface RateTable {
 export interface ConversionOptions {
   locale: 'en' | 'zh-CN'
   targetCurrency?: string
+  /** Optional ISO code for an unqualified dollar or yen/yuan symbol. */
+  sourceCurrency?: string
   /** Destination IANA zone, defaults to the device zone. */
   timeZone?: string
   /** Epoch milliseconds for selections omitting a calendar date. */

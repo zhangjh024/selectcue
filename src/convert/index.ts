@@ -8,7 +8,7 @@ import { parseUnit, unitResult } from './units.ts'
 import type { Conversion, ConversionKind, ConversionOptions } from './types.ts'
 
 export type { Conversion, ConversionKind, ConversionOptions, RateTable } from './types.ts'
-export { currencyCodes, getCurrencyPair } from './currency.ts'
+export { currencyCodes, currencySourceOptions, getCurrencyPair } from './currency.ts'
 
 function parse(text: string) {
   // Bound work before normalization, decoding or parsing. Preserve encoded
@@ -19,7 +19,7 @@ function parse(text: string) {
   if (text.length <= 192 && !/[\r\n]/.test(raw)) {
     const t = numericText(raw)
     if (/^(?:#|rgb|hsl)/i.test(t)) return parseColor(t)
-    if (/\d/.test(t)) {
+    if (/\d|[零一二两三四五六七八九十][点时]/.test(t)) {
       const result = parseTime(t) ?? parseCurrency(t) ?? parseUnit(t) ?? parseMath(t)
       if (result) return result
     }

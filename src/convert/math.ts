@@ -7,7 +7,7 @@ export function parseMath(text: string): { kind: 'math'; value: number } | null 
   if (text.length > 160 || !/[\d)]/.test(text)) return null
   text = text.replace(/ [xX] /g, ' * ')
   if (!/[+*/^%×÷-]/.test(text)) return null
-  if (!/^[\dEe+*./^%×÷() =-]+$/.test(text)) return null
+  if (!/^[\dEe+*.,/^%×÷() =-]+$/.test(text)) return null
   // Suppress dates, phone numbers, version ranges and lists of identifiers.
   if (
     /^\+?\d[\d -]*-\d+[-/]\d+$/.test(text) ||
@@ -24,7 +24,7 @@ export function parseMath(text: string): { kind: 'math'; value: number } | null 
     .replaceAll('÷', '/')
     .replaceAll('**', '^')
     .replace(/ *=$/, '')
-  const number = /(?:\d+(?:\.\d+)?|\.\d+)(?:[Ee][+-]?\d+)?/y
+  const number = /(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:[Ee][+-]?\d+)?/y
   let index = 0,
     ops = 0
   function take(token: string): boolean {
@@ -43,7 +43,7 @@ export function parseMath(text: string): { kind: 'math'; value: number } | null 
     const match = number.exec(formula)
     if (!match) return NaN
     index = number.lastIndex
-    const value = Number(match[0])
+    const value = Number(match[0].replaceAll(',', ''))
     if (value === 0 && /[1-9]/.test(match[0].split(/[eE]/)[0])) return NaN
     return Math.abs(value) <= Number.MAX_SAFE_INTEGER ? value : NaN
   }

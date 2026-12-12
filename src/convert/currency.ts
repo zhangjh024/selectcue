@@ -13,11 +13,11 @@ function buildAliases() {
   const aliases = new Map<string, string>()
   for (const [code, words] of Object.entries({
     USD: '$ US$ USD$ 美元 美金 dollar dollars',
-    CNY: '￥ RMB CN¥ 人民币 元 人民币元 元人民币 yuan',
-    EUR: '€ 欧元 euro euros',
-    JPY: '¥ JP¥ 円 日元 日圆 yen',
+    CNY: '￥ RMB CN¥ CN￥ 人民币 人民幣 元 人民币元 元人民币 yuan',
+    EUR: '€ 欧元 歐元 euro euros',
+    JPY: '¥ JP¥ 円 日元 日圆 日圓 yen',
     GBP: '£ 英镑',
-    HKD: 'HK$ 港元 港币',
+    HKD: 'HK$ 港元 港币 港幣',
     AUD: 'A$ AU$ 澳元 澳币',
     CAD: 'C$ CA$ 加元 加币',
     NZD: 'NZ$ 新西兰元 纽元',
@@ -56,11 +56,25 @@ function codeOf(word: string): string | undefined {
   return currencyCodes.includes(name) ? name : (aliases ??= buildAliases()).get(name)
 }
 
+// The first entry is the default. A choice applies only to an unqualified
+// symbol. A label like "CAD $10" or "$10 CAD" always fixes the source.
+const dollars = Object.freeze(['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'MXN'])
+const yenFirst = Object.freeze(['JPY', 'CNY'])
+const yuanFirst = Object.freeze(['CNY', 'JPY'])
+const none: readonly string[] = Object.freeze([])
+function symbolChoices(label: string): readonly string[] {
+  if (label === '$') return dollars
+  if (label === '¥') return yenFirst
+  if (label === '￥') return yuanFirst
+  return none
+}
+
 interface CurrencyInput {
   kind: 'currency'
   amount: number
   from: string
   to?: string
+  sources: readonly string[]
 }
 
 export function parseCurrency(text: string): CurrencyInput | null {
@@ -69,36 +83,59 @@ export function parseCurrency(text: string): CurrencyInput | null {
   if (parts.length > 2) return null
   const to = codeOf(parts[1] ?? '')
   if (parts.length === 2 && !to) return null
-  const match = /^([+-]?)([^\d ,.+-]*) ?([+-]?[\d.,]+) ?([^\d ,.+-]*)$/.exec(parts[0])
+
+  // Split the optional code preceding a symbol separately so that conflicting
+  // labels fail as a whole. A scale on its own never identifies a currency.
+  const match =
+    /^([+-]?)(?:([a-z]{2,3}) ?(?=[$€£¥₹₩฿₱₺₪￥]))?([^\d ,.+-]*) ?([+-]?[\d.,]+) ?([万萬亿億])? ?([^\d ,.+-]*)$/i.exec(
+      parts[0],
+    )
   if (!match) return null
-  const [, sign, left, raw, right] = match
+  const [, sign, prefix, left, raw, scale, right] = match
   if (sign && /^[+-]/.test(raw)) return null
-  const amount = decimal(sign + raw)
-  // Bare ¥ is used for both yen and yuan. Honor an explicit suffix and show
-  // the inferred ISO code in the panel for every ambiguous symbol.
-  const from = codeOf(right || left)
-  if (!from || amount === null || from === to) return null
-  if (from === 'TRY' && !to && (right || left) !== 'TRY') return null
-  if (left && right && codeOf(left) !== from) {
-    const yuan = left === '¥' && from === 'CNY'
-    const dollar = left === '$' && ['CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'MXN'].includes(from)
-    if (!yuan && !dollar) return null
-  }
-  return to ? { kind: 'currency', amount, from, to } : { kind: 'currency', amount, from }
+  const n = decimal(sign + raw)
+  if (n === null) return null
+  // decimal() limits input to 15 digits. Remove only multiplication noise.
+  const amount = scale ? Number((n * (/[万萬]/.test(scale) ? 1e4 : 1e8)).toPrecision(15)) : n
+  if (Math.abs(amount) > Number.MAX_SAFE_INTEGER) return null
+
+  const code = prefix ? (codeOf(prefix + left) ?? codeOf(prefix)) : codeOf(right || left)
+  if (!code || (code === 'TRY' && !to && /[a-z]/.test(right || left))) return null
+  if (right && codeOf(right) !== code) return null
+  if (left && codeOf(left) !== code && !symbolChoices(left).includes(code)) return null
+  const choices = prefix || (left && right) ? none : symbolChoices(left || right)
+  const sources = to && choices.length ? choices.filter((c) => c !== to) : choices
+  // An explicit destination may resolve ¥ to its only other interpretation.
+  // Avoid guessing among several possible dollars when USD is the destination.
+  if (code === to && sources.length !== 1) return null
+  const from = code === to ? sources[0] : code
+  return { kind: 'currency', amount, from, to, sources: sources.length > 1 ? sources : none }
 }
 
-function pair({ from, to }: CurrencyInput, target?: string) {
-  const preferred = to ?? codeOf(target ?? '')
+function pair(input: CurrencyInput, target?: string, source?: string) {
+  const override = source?.toUpperCase()
+  const from = override && input.sources.includes(override) ? override : input.from
+  const preferred = input.to ?? codeOf(target ?? '')
   return { from, to: preferred && preferred !== from ? preferred : from === 'USD' ? 'EUR' : 'USD' }
+}
+
+function selection(text: string) {
+  if (text.length > 192 || /[\n\r]/.test(text.trim())) return null
+  return parseCurrency(numericText(text.trim()))
+}
+
+/** Empty for explicit, invalid or unambiguous inputs. */
+export function currencySourceOptions(text: string): readonly string[] {
+  return selection(text)?.sources ?? none
 }
 
 export function getCurrencyPair(
   text: string,
   targetCurrency?: string,
+  sourceCurrency?: string,
 ): { from: string; to: string } | null {
-  if (text.length > 192 || /[\n\r]/.test(text.trim())) return null
-  const input = parseCurrency(numericText(text.trim()))
-  return input ? pair(input, targetCurrency) : null
+  const input = selection(text)
+  return input ? pair(input, targetCurrency, sourceCurrency) : null
 }
 
 function quote(table: RateTable, code: string): number {
@@ -109,10 +146,10 @@ function quote(table: RateTable, code: string): number {
 
 export function currencyResult(
   input: CurrencyInput,
-  { rates, locale, targetCurrency, now = Date.now() }: ConversionOptions,
+  { rates, locale, targetCurrency, sourceCurrency, now = Date.now() }: ConversionOptions,
 ): Conversion {
   const zh = locale === 'zh-CN'
-  const { from, to } = pair(input, targetCurrency)
+  const { from, to } = pair(input, targetCurrency, sourceCurrency)
   const result: Conversion = {
     kind: 'currency',
     title: input.amount + ' ' + from + ' → ' + to,

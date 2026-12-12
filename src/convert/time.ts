@@ -30,6 +30,15 @@ const regionNames: Record<string, string> = {
   上海时间: 'Asia/Shanghai',
   香港时间: 'Asia/Hong_Kong',
   日本时间: 'Asia/Tokyo',
+  东京时间: 'Asia/Tokyo',
+  台北时间: 'Asia/Taipei',
+  新加坡时间: 'Asia/Singapore',
+  美东时间: 'America/New_York',
+  纽约时间: 'America/New_York',
+  美西时间: 'America/Los_Angeles',
+  洛杉矶时间: 'America/Los_Angeles',
+  伦敦时间: 'Europe/London',
+  悉尼时间: 'Australia/Sydney',
 }
 const fixedOffsets: Record<string, number> = {
   UTC: 0,
@@ -119,21 +128,93 @@ function wallAsUTC(t: WallTime): number {
   return Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second, t.millisecond)
 }
 
+// Move a leading zone into the same slot as an ISO offset. The operation is
+// repeated after reading a date for strings such as "2026年7月1日美东时间下午3点".
+function zoneLast(text: string) {
+  const local = /^([\u3400-\u9fff]{2,6}时间) ?(.+)$/.exec(text)
+  if (local && regionNames[local[1]]) return local[2] + ' ' + local[1]
+  const split = text.indexOf(' ')
+  if (split > 0 && /^[a-z]/i.test(text) && zoneOf(text.slice(0, split)))
+    return text.slice(split + 1) + ' ' + text.slice(0, split)
+  return text
+}
+
+const hourNames = '零 一 二 三 四 五 六 七 八 九 十 十一 十二'.split(' ')
+const months =
+  'january february march april may june july august september october november december'.split(' ')
+
+function splitDate(text: string): { date?: CalendarDay; clock: string } {
+  const parts = (y: string, m: string | number, d: string, clock: string) => ({
+    date: { year: Number(y), month: Number(m), day: Number(d) },
+    clock: zoneLast(clock),
+  })
+  const iso = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?:T|,? )(.+)$/i.exec(text)
+  if (iso) return parts(iso[1], iso[3], iso[4], iso[5])
+  const local = /^(\d{4}) ?年 ?(\d{1,2}) ?月 ?(\d{1,2}) ?[日号] ?(.+)$/.exec(text)
+  if (local) return parts(local[1], local[2], local[3], local[4])
+  const short = /^(\d{1,2})\/(\d{1,2})\/(\d{4}),? (.+)$/.exec(text)
+  if (short) {
+    // The page's date convention can differ from the browser's. Never use the
+    // UI language to choose between two valid month/day interpretations.
+    const [, a, b, year, clock] = short
+    if (Number(a) > 12 || Number(a) === Number(b)) return parts(year, b, a, clock)
+    if (Number(b) > 12) return parts(year, a, b, clock)
+    return { clock: '' }
+  }
+  const monthFirst = /^([a-z]{3,9})\.? (\d{1,2}),? (\d{4}),? (?:at )?(.+)$/i.exec(text)
+  const dayFirst = /^(\d{1,2}) ([a-z]{3,9})\.?,? (\d{4}),? (?:at )?(.+)$/i.exec(text)
+  const named = monthFirst ?? dayFirst
+  if (named) {
+    const name = named[monthFirst ? 1 : 2].toLowerCase().replace(/^sept$/, 'sep')
+    const month = months.findIndex((m) => m === name || m.slice(0, 3) === name) + 1
+    return parts(named[3], month, named[monthFirst ? 2 : 1], named[4])
+  }
+  return { clock: text }
+}
+
+// Normalize clock spelling only. Calendar and DST validation stay centralized.
+function localClock(text: string) {
+  const period = /^(凌晨|早上|上午|中午|下午|晚上) ?/.exec(text)
+  if (period) text = text.slice(period[0].length)
+  const clock = /^(\d{1,2}|十[一二]?|[零一二两三四五六七八九]) ?[点时] ?(半|\d{1,2}分?)?/.exec(text)
+  if (clock) {
+    const digit = clock[1].replace('两', '二')
+    const hour = /^\d/.test(digit) ? Number(digit) : hourNames.indexOf(digit)
+    const minute = clock[2] === '半' ? '30' : (clock[2] ?? '00').replace('分', '').padStart(2, '0')
+    text = hour + ':' + minute + text.slice(clock[0].length)
+  }
+  if (!period) return text
+  const start = /^(\d{1,2}):/.exec(text)
+  if (!start || /\d ?[ap]m(?![a-z])/i.test(text)) return ''
+  const h = Number(start[1])
+  // "晚上1点" could refer to the next day. Do not mechanically turn
+  // incompatible day periods into a time on the wrong day.
+  if (
+    (!h && period[1] !== '凌晨') ||
+    h > 12 ||
+    (period[1] === '中午' && h !== 12) ||
+    (period[1] === '晚上' && (h === 12 || h < 5)) ||
+    (period[1] === '早上' && h === 12) ||
+    (period[1] === '凌晨' && h > 6 && h !== 12)
+  )
+    return ''
+  const pm = ['中午', '下午', '晚上'].includes(period[1])
+  return (h % 12) + (pm ? 12 : 0) + text.slice(start[1].length)
+}
+
 export function parseTime(text: string): TimeInput | null {
-  if (!text.includes(':') && !/[ap]m/i.test(text)) return timestamp(text)
-  if (/^(?:unix(?:ms)?|timestamp|时间戳):/i.test(text)) return timestamp(text)
-  const parts = text.split(/ to | ?(?:→|->|转为|转) ?/i)
+  if (!/:|[ap]\.?m|[点时]/i.test(text)) return timestamp(text)
+  if (/^(?:unix(?:ms)?|timestamp|时间戳)[: ]/i.test(text)) return timestamp(text)
+  const parts = text.replace(/\b(utc|gmt) ([+-])/gi, '$1$2').split(/ to | ?(?:→|->|转为|转) ?/i)
   if (parts.length > 2) return null
-  const origin = parts[0]
-    .replace(/(\d{4})年(\d{1,2})月(\d{1,2})日 ?/, '$1-$2-$3 ')
-    .replace(/^(北京时间|上海时间|香港时间|日本时间) ?(.+)$/, '$2 $1')
-    .replace(/^(\d{4}-\d{1,2}-\d{1,2}) (北京时间|上海时间|香港时间|日本时间) ?(.+)$/, '$1 $3 $2')
+  const raw = parts[0].replace(/([ap])\.m\.(?= |$)/i, '$1m').replace(/ \((\S+)\)$/, ' $1')
+  const { date, clock: origin } = splitDate(zoneLast(raw))
   const match =
-    /^(?:(\d{4})[-/](\d{1,2})[-/](\d{1,2})[T ])?(\d{1,2})(?::(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?(?: ?(AM|PM)(?![a-z]))? ?(\S+)$/i.exec(
-      origin,
+    /^(\d{1,2})(?::(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?(?: ?(AM|PM)(?![a-z]))? ?(\S+)$/i.exec(
+      localClock(origin),
     )
   if (!match) return null
-  const [, y, mo, d, h, m, s, ms, period, zone] = match
+  const [, h, m, s, ms, period, zone] = match
   const hour = Number(h),
     minute = Number(m ?? 0),
     second = Number(s ?? 0)
@@ -151,7 +232,6 @@ export function parseTime(text: string): TimeInput | null {
     second,
     millisecond: Number(ms?.padEnd(3, '0') ?? 0),
   }
-  const date = y ? { year: Number(y), month: Number(mo), day: Number(d) } : undefined
   if (date) {
     const check = new Date(wallAsUTC({ ...date, ...clock }))
     if (

@@ -12,7 +12,13 @@ import { button, el, icon, link, tools, formatLabels, select, option } from '../
 import { formats, formatClip, compact } from '../core/text.ts'
 import { type Action, currencyFor } from '../core/settings.ts'
 import { CueError, request } from '../core/bridge.ts'
-import { convert, currencyCodes, getCurrencyPair, type RateTable } from '../convert/index.ts'
+import {
+  convert,
+  currencyCodes,
+  currencySourceOptions,
+  getCurrencyPair,
+  type RateTable,
+} from '../convert/index.ts'
 import { languageAction } from './language.ts'
 import { search } from './search.ts'
 import type { Surface } from './surface.ts'
@@ -191,7 +197,7 @@ function encoding(ui: Surface) {
   })
   ui.draw(ui.header(ui.tr('Encode selection', '编码选文')), ...results)
 }
-async function conversion(ui: Surface, refresh = false, destination?: string) {
+async function conversion(ui: Surface, refresh = false, destination?: string, origin?: string) {
   const signal = ui.start('convert')
   const t = ui.tr,
     text = ui.excerpt.text
@@ -223,15 +229,13 @@ async function conversion(ui: Surface, refresh = false, destination?: string) {
   }
   const options = {
     locale: ui.locale,
-    targetCurrency: currencyFor(ui.settings, ui.locale),
+    sourceCurrency: origin,
+    targetCurrency: destination ?? currencyFor(ui.settings, ui.locale),
     timeZone: ui.settings.timeZone || undefined,
     rates: rates ?? undefined,
   }
-  const pair = isCurrency ? getCurrencyPair(text, options.targetCurrency) : null
-  const converted = convert(text, {
-    ...options,
-    targetCurrency: destination ?? options.targetCurrency,
-  })
+  const pair = isCurrency ? getCurrencyPair(text, options.targetCurrency, origin) : null
+  const converted = convert(text, options)
   if (!converted) {
     ui.collapse()
     ui.fail()
@@ -242,12 +246,22 @@ async function conversion(ui: Surface, refresh = false, destination?: string) {
     const choose = select(
       t('Currency', '目标币种'),
       currencyCodes.filter((c) => c !== pair.from).map((c) => option(c, c)),
-      destination ?? pair.to,
-      (v) => void conversion(ui, false, v),
+      pair.to,
+      (v) => void conversion(ui, false, v, origin),
     )
     // An explicitly written target currency takes precedence over the preference.
     if (getCurrencyPair(text, 'JPY')?.to !== getCurrencyPair(text, 'GBP')?.to)
       items.unshift(el('div', 'row', el('span', 'meta', t('Convert to', '目标币种')), choose))
+    const sources = currencySourceOptions(text)
+    if (sources.length > 1) {
+      const from = select(
+        t('Source currency', '原币种'),
+        sources.map((c) => option(c, c)),
+        pair.from,
+        (v) => void conversion(ui, false, pair.to, v),
+      )
+      items.unshift(el('div', 'row', el('span', 'meta', t('Interpret as', '原币种')), from))
+    }
   }
   if (converted.note) items.push(ui.note(converted.note))
   if (err)
@@ -261,7 +275,7 @@ async function conversion(ui: Surface, refresh = false, destination?: string) {
     items.push(
       button(
         t('Refresh via Frankfurter', '从 Frankfurter 刷新'),
-        () => void conversion(ui, true, destination),
+        () => void conversion(ui, true, destination, origin),
         RefreshCw,
         'olive block',
       ),
