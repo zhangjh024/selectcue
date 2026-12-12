@@ -1,0 +1,185 @@
+@import '../ui/base.css';
+#app {
+  max-width: 1416px;
+  margin: auto;
+  padding: 0 clamp(20px, 4vw, 62px);
+}
+header {
+  padding: 23px 0;
+  border-bottom: var(--border);
+}
+h1 {
+  font-size: 16px;
+  font-weight: 510;
+  color: var(--muted);
+  border-left: var(--border);
+  padding-left: 17px;
+  margin-left: 8px;
+  letter-spacing: 0;
+}
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: clamp(30px, 5vw, 78px);
+  margin: 36px 0 50px;
+  align-items: start;
+}
+.stage {
+  position: sticky;
+  top: 26px;
+  min-width: 0;
+  padding-top: 12px;
+}
+.canvas {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 260px;
+}
+canvas {
+  display: block;
+  max-width: 100%;
+  max-height: min(68vh, 820px);
+  height: auto;
+  width: auto;
+  box-shadow:
+    0 15px 44px #1f281521,
+    0 4px 9px #13240d0c;
+  border-radius: 7px;
+}
+.stage > .line {
+  margin: 18px 0 7px;
+}
+aside {
+  padding: 21px;
+}
+section + section {
+  border-top: var(--border);
+  margin-top: 19px;
+  padding-top: 17px;
+}
+h2 {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+textarea {
+  width: 100%;
+  display: block;
+  padding: 10px !important;
+  background: var(--soft);
+  line-height: 1.58;
+  max-height: 46vh;
+}
+.templates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.tile {
+  flex-direction: column;
+  font-size: 12px;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 5px;
+}
+.tile .chip {
+  border-radius: 7px;
+  background: #19382f;
+  color: #d5f78c;
+  display: flex;
+  justify-content: space-between;
+  padding: 8px;
+  width: 100%;
+  height: 53px;
+  border: 1px solid #8882;
+}
+.chip .icon {
+  width: 14px;
+  height: 14px;
+}
+.chip .icon:last-child {
+  align-self: flex-end;
+  display: none;
+}
+.tile[aria-pressed='true'] .icon:last-child {
+  display: block;
+}
+.tile[aria-pressed='true'] .chip {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.tile.paper {
+  box-shadow: none;
+  border: 0;
+  background: none;
+  border-radius: 10px;
+}
+.paper .tile.paper .chip {
+  background: #f9e7d0;
+  color: #aa491a;
+}
+.blue .chip {
+  background: #304971;
+  color: #ffd597;
+}
+.type .chip {
+  background: #fafaf8;
+  color: #181c15;
+}
+textarea + .switchlabel {
+  margin-top: 16px;
+}
+.dual > .row {
+  margin: 14px 0 10px;
+}
+.dual select {
+  max-width: 130px;
+}
+aside p {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+.expired {
+  margin: 17vh auto;
+  max-width: 420px;
+  display: grid;
+  padding: 28px;
+  gap: 20px;
+}
+.expired h1 {
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: var(--ink);
+  font-size: 22px;
+}
+@media (max-width: 860px) {
+  .work {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    max-width: 640px;
+    margin: 15px auto 40px;
+  }
+  .stage {
+    position: static;
+  }
+  .canvas {
+    min-height: 0;
+  }
+  canvas {
+    max-height: 51vh;
+  }
+  .stage > .line {
+    margin: 11px 0 2px;
+  }
+  header {
+    padding: 16px 0;
+  }
+  header .inline {
+    flex-wrap: wrap;
+  }
+  .templates .chip {
+    height: 60px;
+  }
+}

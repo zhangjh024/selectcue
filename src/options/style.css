@@ -1,0 +1,268 @@
+@import '../ui/base.css';
+#app {
+  max-width: 994px;
+  width: calc(100% - 64px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px);
+  padding: 54px 0 52px;
+}
+aside {
+  align-self: start;
+  position: sticky;
+  top: 38px;
+  display: grid;
+  gap: 24px;
+}
+.brand {
+  padding-left: 9px;
+}
+nav {
+  display: grid;
+  gap: 3px;
+}
+nav a,
+button.reset {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  color: var(--body);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 510;
+}
+nav a:hover,
+nav a:focus-visible {
+  background: var(--wash);
+  text-decoration: none;
+}
+button.reset {
+  font-size: 13px;
+  color: var(--muted);
+}
+.intro {
+  margin-bottom: 26px;
+}
+h1 {
+  margin-bottom: 4px;
+}
+section {
+  padding: 23px 25px;
+  margin-bottom: 20px;
+  scroll-margin-top: 20px;
+}
+h2 {
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+section > .control,
+section > .switchlabel {
+  padding: 17px 0;
+  border-bottom: var(--border);
+}
+section > .control:last-child {
+  border: none;
+  padding-bottom: 3px;
+}
+.control {
+  gap: 18px;
+}
+.control .words {
+  min-width: 0;
+  max-width: 340px;
+}
+.words p {
+  margin-top: 4px;
+}
+.control .tabs,
+.control > select {
+  flex: none;
+}
+.control > select {
+  width: 194px;
+}
+.control .tabs button {
+  min-width: 41px;
+}
+.preview {
+  margin: 20px 0 10px;
+  border-radius: 13px;
+  background: var(--soft);
+  padding: 15px 15px 27px;
+  text-align: center;
+}
+.preview .tabs {
+  background: var(--wash);
+}
+.preview .tabs button {
+  min-height: 25px;
+  font-size: 12px;
+}
+.example {
+  font:
+    20px/1.6 Georgia,
+    serif;
+  margin: 16px 0 9px;
+}
+mark {
+  background: var(--accent);
+  color: var(--black);
+  padding: 1px 2px;
+}
+.sample-bar {
+  border-radius: 13px;
+  padding: 10px 13px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  background: #222520;
+  color: white;
+  box-shadow: 0 4px 12px #121b1722;
+  font-size: 13px;
+  font-weight: 500;
+}
+.sample-bar span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sample-bar .icon {
+  width: 16px;
+  height: 16px;
+}
+.sample-bar span .icon:last-child:not(:first-child) {
+  width: 13px;
+}
+.tool-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 22px;
+}
+.tool {
+  padding: 10px 0;
+  border-bottom: var(--border);
+  flex-wrap: wrap;
+}
+.tool > .inline {
+  gap: 6px;
+}
+.tool select {
+  font-size: 12px;
+  max-width: 132px;
+  padding: 6px 5px;
+}
+.tool .square {
+  width: 26px;
+  min-height: 27px;
+}
+.tool:last-child {
+  border-bottom: none;
+}
+section > p {
+  margin: 12px 0;
+  max-width: 70ch;
+}
+.rules {
+  margin: 17px 0 0;
+}
+.rules textarea {
+  width: 100%;
+  margin: 7px 0 2px;
+  display: block;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+.rules .line {
+  margin-top: 7px;
+}
+.rules .danger {
+  max-width: 70%;
+  overflow-wrap: anywhere;
+}
+#keys .soft {
+  margin-top: 14px;
+}
+#privacy .inline {
+  gap: 18px;
+  margin-top: 14px;
+}
+#privacy a {
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.version {
+  text-align: center;
+}
+@media (max-width: 940px) {
+  #app {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 20px;
+    width: calc(100% - 36px);
+  }
+  .tool-list {
+    grid-template-columns: 1fr;
+  }
+  section {
+    padding: 20px;
+  }
+  .control {
+    flex-wrap: wrap;
+  }
+  .control .words {
+    max-width: 100%;
+  }
+}
+@media (max-width: 700px) {
+  #app {
+    display: block;
+    padding-top: 20px;
+  }
+  aside {
+    position: static;
+    margin-bottom: 24px;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+  }
+  .brand {
+    padding: 0;
+  }
+  nav {
+    display: flex;
+    grid-row: 2;
+    grid-column: 1/-1;
+    flex-wrap: wrap;
+  }
+  nav a {
+    font-size: 12px;
+    padding: 7px;
+  }
+  nav .icon {
+    display: none;
+  }
+  .control .tabs {
+    flex: 1;
+    flex-wrap: wrap;
+  }
+  section {
+    padding: 16px;
+  }
+  .preview .line {
+    justify-content: center;
+  }
+  .sample-bar {
+    gap: 10px;
+  }
+  .sample-bar span {
+    font-size: 12px;
+  }
+  .intro {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}
