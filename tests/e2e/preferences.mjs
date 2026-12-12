@@ -16,6 +16,14 @@ export async function run({
   point,
   log,
 }) {
+  const system = async (theme) => {
+    await settings.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }])
+    await settings.waitForFunction((v) => document.documentElement.dataset.theme === v, {}, theme)
+    return settings.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+  }
+  assert.equal(await system('dark'), 'rgb(23, 25, 22)')
+  assert.equal(await system('light'), 'rgb(243, 244, 240)')
+  log('System theme follows light and dark preferences while the page is open')
   const p = await page('/')
   await extension.triggerAction(p)
   const pop = await (

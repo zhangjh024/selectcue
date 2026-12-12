@@ -1,3 +1,4 @@
+import { verifyPackage } from './release-check.mjs'
 import { zipSync, unzipSync } from 'fflate'
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -15,14 +16,9 @@ for (const item of (await readdir(root, { recursive: true, withFileTypes: true }
   if (item.isDirectory()) continue
   assert(item.isFile())
   const file = path.relative(root, path.join(item.parentPath, item.name)).split(path.sep).join('/')
-  assert(
-    /^(?:manifest\.json|LICENSE\.txt|_locales\/(en|zh_CN)\/messages\.json|icons\/icon-\d+\.png|(?:worker|content)\.js|(?:popup|options|panel|share|welcome)\.(html|js|css))$/.test(
-      file,
-    ),
-    'Unexpected release file ' + file,
-  )
   files[file] = new Uint8Array(await readFile(path.join(root, file)))
 }
+verifyPackage(files)
 const payload = Object.fromEntries(
   Object.keys(files)
     .sort()

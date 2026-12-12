@@ -4,7 +4,7 @@ import { readFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
-export const out = path.resolve('artifacts/qa')
+export const out = path.resolve(process.env.TEST_OUT || 'artifacts/qa')
 export async function fixture() {
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost')
@@ -69,6 +69,13 @@ export async function launch(
           ]
         : []),
     ],
+  })
+  // On macOS an updater helper may keep Chrome's stderr pipe open after
+  // Chrome exits. Release only the test runner's stream references.
+  const child = browser.process()
+  child?.once('exit', () => {
+    child.stderr?.unref?.()
+    child.stdout?.unref?.()
   })
   try {
     const extension = await browser.installExtension(path.resolve(dir))

@@ -1,16 +1,17 @@
 :root {
-  color-scheme: light dark;
-  --page: light-dark(#f3f4f0, #171916);
-  --paper: light-dark(#fff, #22251f);
-  --ink: light-dark(#20251f, #f3f6ed);
-  --body: light-dark(#42493f, #d4d9cb);
-  --muted: light-dark(#626b5f, #b3bcaa);
-  --soft: light-dark(#f4f6f1, #2d312a);
-  --line: light-dark(#e1e5dd, #3b4136);
-  --wash: light-dark(#ecf0e8, #3b4336);
-  --olive: light-dark(#465e16, #caec93);
-  --active: light-dark(#e9f8c9, #34471e);
-  --danger: light-dark(#a63228, #ffada0);
+  color-scheme: light;
+  --page: #f3f4f0;
+  --paper: #fff;
+  --ink: #20251f;
+  --body: #42493f;
+  --muted: #626b5f;
+  --soft: #f4f6f1;
+  --line: #e1e5dd;
+  --wash: #ecf0e8;
+  --olive: #465e16;
+  --active: #e9f8c9;
+  --danger: #a63228;
+  --switch-off: #81897e;
   --accent: #d5f78c;
   --black: #20241e;
   --border: 1px solid var(--line);
@@ -29,39 +30,18 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-}
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-@supports not (color: light-dark(black, white)) {
-  :root {
-    color-scheme: light;
-    --page: #f3f4f0;
-    --paper: #fff;
-    --ink: #20251f;
-    --body: #42493f;
-    --muted: #626b5f;
-    --soft: #f4f6f1;
-    --line: #e1e5dd;
-    --wash: #ecf0e8;
-    --olive: #465e16;
-    --active: #e9f8c9;
-    --danger: #a63228;
-  }
-  :root[data-theme='dark'] {
-    color-scheme: dark;
-    --page: #171916;
-    --paper: #22251f;
-    --ink: #f3f6ed;
-    --body: #d4d9cb;
-    --muted: #b3bcaa;
-    --soft: #2d312a;
-    --line: #3b4136;
-    --wash: #3b4336;
-    --olive: #caec93;
-    --active: #34471e;
-    --danger: #ffada0;
-  }
+  --page: #171916;
+  --paper: #22251f;
+  --ink: #f3f6ed;
+  --body: #d4d9cb;
+  --muted: #b3bcaa;
+  --soft: #2d312a;
+  --line: #3b4136;
+  --wash: #3b4336;
+  --olive: #caec93;
+  --active: #34471e;
+  --danger: #ffada0;
+  --switch-off: #687161;
 }
 * {
   box-sizing: border-box;
@@ -269,7 +249,7 @@ input.switch {
   flex: none;
   width: 36px;
   height: 21px;
-  background: light-dark(#888e86, #687161);
+  background: var(--switch-off);
   border-radius: 14px;
   cursor: pointer;
   border: 1px solid #5c655a4a;

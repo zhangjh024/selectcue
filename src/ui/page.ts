@@ -35,9 +35,21 @@ export function brand() {
   logo.alt = ''
   return el('div', 'brand', logo, 'SelectCue')
 }
+// Resolve auto explicitly so system appearance also works before Chrome 123.
+const colorScheme = matchMedia('(prefers-color-scheme: dark)')
+let appearance: Settings['theme'] = 'auto'
+function appliedTheme() {
+  return appearance === 'auto' ? (colorScheme.matches ? 'dark' : 'light') : appearance
+}
+function syncAppearance() {
+  document.documentElement.dataset.theme = appliedTheme()
+}
+colorScheme.addEventListener('change', syncAppearance)
+syncAppearance()
 export function view(s: Settings) {
   const locale = language(s)
-  setTheme(document.documentElement, s.theme, locale)
+  appearance = s.theme
+  setTheme(document.documentElement, appliedTheme(), locale)
   return local(locale)
 }
 export function toggle(label: string, checked: boolean, change: (value: boolean) => void) {

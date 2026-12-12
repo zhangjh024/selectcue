@@ -1,4 +1,5 @@
-import { deflateSync, crc32 } from 'node:zlib'
+import { crc32 } from 'node:zlib'
+import { zlibSync } from 'fflate'
 
 // Draw the matching quote/selection strokes at subpixel resolution. The PNG
 // encoder needs only a non-interlaced RGBA scanline and three standard chunks.
@@ -55,7 +56,7 @@ export function iconPng(size) {
   return Buffer.concat([
     Buffer.from('89504e470d0a1a0a', 'hex'),
     chunk('IHDR', Buffer.concat([uint32(size), uint32(size), Buffer.from([8, 6, 0, 0, 0])])),
-    chunk('IDAT', deflateSync(bytes, { level: 9 })),
+    chunk('IDAT', zlibSync(bytes, { level: 9 })),
     chunk('IEND', Buffer.alloc(0)),
   ])
 }
