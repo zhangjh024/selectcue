@@ -59,7 +59,14 @@ export async function run({ home, page, settings, seed, configure, bar, dismiss,
         }))
       })
       if (violations.length) issues.push({ name, locale, violations })
-      for (const w of new Set([width, name === 'popup' ? 332 : 360])) {
+      const widths = new Set([width, name === 'popup' ? 332 : 360])
+      // A segmented group can collapse when its preceding label *almost*
+      // fills the row. Exercise intermediate widths as well as the extremes.
+      if (name === 'options') {
+        for (const candidate of [320, 390, 412, 460, 500, 532, 555, 640, 700, 701, 940])
+          widths.add(candidate)
+      }
+      for (const w of widths) {
         if (w !== width) await p.setViewport({ width: w, height: 800, deviceScaleFactor: 1 })
         await delay(70)
         const size = await p.evaluate(() => ({
@@ -68,6 +75,12 @@ export async function run({ home, page, settings, seed, configure, bar, dismiss,
           lang: document.documentElement.lang,
         }))
         if (size.width > size.viewport + 1) issues.push({ name, locale, overflow: size })
+        if (name === 'options') {
+          const collapsed = await p.$$eval('.control .tabs', (groups) =>
+            groups.filter((g) => g.scrollWidth > g.clientWidth + 1).map((g) => g.ariaLabel),
+          )
+          if (collapsed.length) issues.push({ name, locale, w, collapsed })
+        }
         assert.equal(size.lang, locale)
         if (w === 360 && name === 'options') await shot(p, 'narrow-settings-' + locale)
       }
