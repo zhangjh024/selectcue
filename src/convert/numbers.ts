@@ -7,6 +7,12 @@ export function numericText(text: string): string {
     .replace(/\s+/g, ' ')
 }
 
+// Users often include the final mark when selecting a price, measurement or
+// time. Keep formula syntax, encoded payloads and inner separators untouched.
+export function valueText(normalized: string): string {
+  return normalized.replace(/[.,;!?。、]$/u, '').trimEnd()
+}
+
 /** Validate grouping before removing separators. en and zh-CN interpret 1,234 as 1234. */
 export function decimal(value: string): number | null {
   // Also accept unambiguous decimal-comma amounts shown on European sites.

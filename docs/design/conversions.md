@@ -24,6 +24,8 @@ Select a **complete value** such as `12.5 miles` or `3pm PST`. SelectCue conside
 
 The [public entry point](../../src/convert/index.ts) exposes `classifyConversion`, `convert`, `currencyCodes`, `currencySourceOptions` and `getCurrencyPair`. Both classification and conversion use the same parser. A miss returns `null`. A recognized value with a missing quote or ambiguous clock time produces a result with empty `rows` and an explanatory `note`. Always render that note. Treat all labels and values as plain text, especially decoded content. A swatch contains only normalized hexadecimal color data.
 
+A selection can include one trailing sentence mark after a measurement, price or time. For example, `12.5 miles,` still gives a distance. The plain copy and search query retain the comma. This shortcut leaves formulas and encodings alone.
+
 ## How decisions are made
 
 - **Selection limits.** The engine caps input at 2,048 UTF-16 code units before parsing. Numeric candidates are single-line selections up to 192 units. The toolbar can impose tighter limits. The calculator also limits formulas to 160 units and recursion to 24 levels.

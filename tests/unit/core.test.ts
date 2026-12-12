@@ -122,3 +122,37 @@ test('handle common citation punctuation without rewriting embedded URL parenthe
   assert.equal(selectedLink('https://example.org/path。'), 'https://example.org/path')
   assert.equal(selectedLink('(javascript:alert(1))'), null)
 })
+
+test('open references in prose while preserving literal URLs and wrapped DOI endings', () => {
+  for (const [selection, target] of [
+    ['[RFC 9110].', 'https://www.rfc-editor.org/rfc/rfc9110.html'],
+    ['RFC 9110,', 'https://www.rfc-editor.org/rfc/rfc9110.html'],
+    ['“PMID: 12345678”,', 'https://pubmed.ncbi.nlm.nih.gov/12345678/'],
+    ['arXiv:0704.0001v2.', 'https://arxiv.org/abs/0704.0001v2'],
+    ['arXiv:1412.0123', 'https://arxiv.org/abs/1412.0123'],
+    ['arXiv:1501.00001', 'https://arxiv.org/abs/1501.00001'],
+    ['https://arxiv.org/pdf/1706.03762v7.pdf', 'https://arxiv.org/abs/1706.03762v7'],
+    ['doi:10.5555/test(2003).', 'https://doi.org/10.5555/test(2003)'],
+    ['doi:10.5555/test.;', 'https://doi.org/10.5555/test.'],
+    ['<10.5555/test.>', 'https://doi.org/10.5555/test.'],
+    ['https://doi.org/10.5555/test.', 'https://doi.org/10.5555/test.'],
+  ])
+    assert.equal(primary(selection), target, selection)
+  assert.equal(selectedLink('https://example.org/item.'), 'https://example.org/item.')
+  for (const selection of [
+    '2024.1234',
+    '1706.03762',
+    'arXiv:1234.0012',
+    'arXiv:0703.0001',
+    'arXiv:1412.12345',
+    'arXiv:1501.1234',
+    'arXiv:2600.12345',
+    'arXiv:2613.12345',
+    'arXiv:2304.00000',
+    'arXiv:2201.00345v0',
+    'arXiv:2201.00345v01',
+    'See RFC 9110.',
+    'PMID: 0',
+  ])
+    assert.equal(primary(selection), null, selection)
+})

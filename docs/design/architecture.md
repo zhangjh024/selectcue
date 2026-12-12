@@ -11,6 +11,12 @@ SelectCue is a Manifest V3 extension built from TypeScript and CSS. The packaged
 5. [Surface](../../src/content/surface.ts) mounts a closed shadow tree and a manual popover. It measures the visible range against scroll ancestors and the visual viewport, compensates for CSS zoom, and uses a compact layout when vertical space is scarce. A selection change, navigation, detached source or outside press dismisses it. Escape backs up a level. An abort signal and request generations keep late work from replacing newer results.
 6. [Action handlers](../../src/content/actions.ts) use the in-memory selection. A named network control, a save, an edit or the card editor sends only its own payload to the [worker](../../src/background/index.ts) using a [typed protocol](../../src/core/bridge.ts). Pointer handlers alone never send text to an outside service.
 
+### Recognizing sources
+
+A complete identifier can put Open first. For modern [arXiv identifiers](https://info.arxiv.org/help/arxiv_identifier.html) we require an arXiv prefix or URL, a valid month, a positive sequence of the right length and an optional positive version. Plain decimal numbers stay on the ordinary selection path. This is a format check. The user decides whether to visit the destination.
+
+A selection in prose can include the final comma or period. [Crossref notes the ambiguity of trailing DOI punctuation](https://www.crossref.org/blog/dois-and-matching-regular-expressions/). We strip a single terminal ASCII sentence mark from a bare citation, preserving marks inside a wrapper or an explicit URL. The raw text remains available for search and plain copying.
+
 ## State boundaries
 
 | Context                 | Responsibility                                                                                                     | Persistence                                       |

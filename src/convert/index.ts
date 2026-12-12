@@ -2,7 +2,7 @@ import { colorResult, parseColor } from './colors.ts'
 import { currencyResult, parseCurrency } from './currency.ts'
 import { encodingResult, parseEncoding } from './encoding.ts'
 import { mathResult, parseMath } from './math.ts'
-import { numericText } from './numbers.ts'
+import { numericText, valueText } from './numbers.ts'
 import { parseTime, timeResult } from './time.ts'
 import { parseUnit, unitResult } from './units.ts'
 import type { Conversion, ConversionKind, ConversionOptions } from './types.ts'
@@ -20,7 +20,8 @@ function parse(text: string) {
     const t = numericText(raw)
     if (/^(?:#|rgb|hsl)/i.test(t)) return parseColor(t)
     if (/\d|[零一二两三四五六七八九十][点时]/.test(t)) {
-      const result = parseTime(t) ?? parseCurrency(t) ?? parseUnit(t) ?? parseMath(t)
+      const value = valueText(t)
+      const result = parseTime(value) ?? parseCurrency(value) ?? parseUnit(value) ?? parseMath(t)
       if (result) return result
     }
   }

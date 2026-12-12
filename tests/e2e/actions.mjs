@@ -70,6 +70,21 @@ export async function run({
   assert.equal((await r.inspect('a.block')).href, 'https://www.rfc-editor.org/rfc/rfc9110.html')
   await dismiss(p, r)
   log('Primary-source resolution for an RFC without navigation')
+  const miles = await bar(p, '#punctuation', '12.5 miles,')
+  await miles.action('convert')
+  await uiText(miles, '.panel', /20\.1168/)
+  await miles.action('formats')
+  assert.match((await miles.inspect('[data-format="plain"] small')).text, /12\.5 miles,$/)
+  await dismiss(p, miles)
+  const wrapped = await bar(p, '#punctuation', '[RFC 9110].')
+  await wrapped.action('sources')
+  assert.equal(
+    (await wrapped.inspect('a.block')).href,
+    'https://www.rfc-editor.org/rfc/rfc9110.html',
+  )
+  assert.equal((await wrapped.inspect('.query-text')).text, '[RFC 9110].')
+  await dismiss(p, wrapped)
+  log('Sentence punctuation is ignored for recognition and retained in copy and search')
   const clip = await bar(p, '#quote', 'A single line about where to begin tomorrow')
   await clip.action('formats')
   for (const f of ['plain', 'clean', 'markdown', 'source', 'link'])

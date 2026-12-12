@@ -1,6 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { classifyConversion, convert, getCurrencyPair } from '../../src/convert/index.ts'
+import {
+  classifyConversion,
+  convert,
+  getCurrencyPair,
+  currencySourceOptions,
+} from '../../src/convert/index.ts'
 
 const options = { locale: 'en', timeZone: 'UTC', now: Date.UTC(2027, 0, 1, 2) } as const
 
@@ -196,4 +201,36 @@ test('date and monetary variants stay explicit about place and currency', () => 
   assert.equal(getCurrencyPair('10萬人民幣')?.from, 'CNY')
   assert.equal(getCurrencyPair('10萬日圓')?.from, 'JPY')
   assert.equal(getCurrencyPair('10萬港幣')?.from, 'HKD')
+})
+
+test('read a single value at a sentence boundary without guessing partial input', () => {
+  const examples = [
+    ['12.5 miles,', '12.5 miles'],
+    ['1 GiB to MiB.', '1 GiB to MiB'],
+    ['２０ ℃！', '20 ℃'],
+    ['150 美元。', '150 美元'],
+    ['€1.234,56;', '€1.234,56'],
+    ['¥120，', '¥120'],
+    ['3pm PST.', '3pm PST'],
+    ['1700000000、', '1700000000'],
+  ] as const
+  assert.deepEqual(currencySourceOptions('¥120，'), currencySourceOptions('¥120'))
+  assert.deepEqual(getCurrencyPair('€1.234,56;'), getCurrencyPair('€1.234,56'))
+  for (const [phrase, value] of examples) {
+    const result = convert(value, options)
+    assert.ok(result, value)
+    assert.equal(classifyConversion(phrase), result.kind, phrase)
+    assert.deepEqual(convert(phrase, options), result, phrase)
+  }
+  for (const phrase of [
+    '12.5 miles, so far',
+    '12.5 miles...',
+    '$1,,2',
+    '20 美元。价格',
+    '12/25,',
+    '5 + 2,',
+    'SGVsbG8=,',
+    '12,34,5 EUR.',
+  ])
+    assert.equal(classifyConversion(phrase), null, phrase)
 })
