@@ -10,7 +10,7 @@ import {
 import { engines, type Settings, isEnabled } from '../core/settings.ts'
 import { approved, hasConsent, openWelcome, isPractice, practice } from '../core/consent.ts'
 import { toggleSite } from '../core/sites.ts'
-import { webURL, MAX_QUERY } from '../core/text.ts'
+import { pageURL, webURL, MAX_QUERY } from '../core/text.ts'
 import { lookup, preview, rates } from './online.ts'
 
 async function protectStorage() {
@@ -59,7 +59,7 @@ async function handle(m: Message, sender: Sender): Promise<Result<Kind>> {
   const tab = sender.tab
   const host = isPractice(sender.url)
     ? new URL(practice).hostname
-    : sender.url && webURL(sender.url)?.hostname
+    : sender.url && pageURL(sender.url)?.hostname
   if (!tab || !host || tab.incognito) throw new CueError('invalid')
   if (m.kind === 'edit') {
     const draft = m.payload

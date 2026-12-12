@@ -77,6 +77,23 @@ test('sources remove credentials, tracking and unsafe fragments', () => {
     assert.equal(webURL(v), null)
   assert.equal(sourceTitle(' title\n\t title\u202e'), 'title title')
 })
+test('long tracking strings do not remove the page or leak partial parameter values', () => {
+  const path = 'https://example.org/article'
+  const tail = 'x'.repeat(7000)
+  assert.equal(sourceURL(path + '?id=42&utm_source=' + tail), path + '?id=42')
+  assert.equal(sourceURL(path + '?id=' + tail), path)
+  assert.equal(sourceURL(path + '?page=9#' + tail), path + '?page=9')
+  assert.equal(sourceURL(path + '?' + tail + '&id=42'), path)
+  assert.equal(sourceURL(path + '#章节_1'), path + '#' + encodeURIComponent('章节_1'))
+  assert.equal(sourceURL(path + '#foo%3Dprivate'), path)
+  assert.equal(sourceURL(path + '#%zz'), path)
+  assert.equal(sourceURL(path + '#%E2%80%AE'), path)
+  assert.equal(sourceURL('https://a:b@example.org/path?' + tail), '')
+  assert.equal(sourceURL(path + '/' + tail + '?q=abc'), '')
+  assert.equal(sourceURL(path + '/' + '界'.repeat(1024)), '')
+  assert.equal(webURL(path + '?id=' + tail), null)
+  assert.equal(selectedLink(path + '?id=' + tail), null)
+})
 test('explicit plain copy preserves source text. Cleaning respects paragraphs and CJK', () => {
   const c = {
     text: 'discre-\ntion  and\u200b\u00a0care  \n\n\n你\n好👨‍💻',

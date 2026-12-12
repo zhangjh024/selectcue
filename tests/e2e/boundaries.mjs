@@ -12,6 +12,14 @@ export async function run({
   origin,
   log,
 }) {
+  const long = await page('/?id=42&utm_campaign=' + 'x'.repeat(6500))
+  const demo = await bar(long, '#walk', '12.5 miles')
+  await demo.action('formats')
+  const formatted = (await demo.inspect('[data-format="link"] small')).text
+  assert.ok(formatted.includes('/?id=42)') && !formatted.includes('utm_campaign'))
+  await dismiss(long, demo)
+  await long.close()
+  log('Overlong tracking strings leave the toolbar and clean attribution intact')
   const p = await page('/complex.html')
   for (const s of ['#field', '#role', '#skip', '#ide', '.sensitive']) {
     await selectText(p, s)

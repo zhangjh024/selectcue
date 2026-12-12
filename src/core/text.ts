@@ -39,8 +39,20 @@ export function webURL(raw: string): URL | null {
     return null
   }
 }
+// Page addresses may carry huge analytics parameters or fragments. Keep
+// the entire origin and path, plus only query fields with known boundaries.
+// Explicit link actions and imported records still use the strict webURL.
+export function pageURL(raw: string) {
+  if (raw.length <= MAX_URL) return webURL(raw)
+  const prefix = raw.slice(0, MAX_URL + 1)
+  const fragment = prefix.indexOf('#')
+  if (fragment !== -1) return webURL(prefix.slice(0, fragment))
+  const query = prefix.indexOf('?')
+  if (query === -1) return null
+  return webURL(prefix.slice(0, Math.max(query, prefix.lastIndexOf('&'))))
+}
 export function sourceURL(raw: string): string {
-  const u = webURL(raw)
+  const u = pageURL(raw)
   if (!u) return ''
   const keep = new URLSearchParams()
   for (const [key, value] of u.searchParams) {
@@ -48,8 +60,17 @@ export function sourceURL(raw: string): string {
       keep.append(key, value)
   }
   u.search = keep.toString()
-  if (!/^#[\p{Letter}\d_-]{1,100}$/u.test(u.hash)) u.hash = ''
-  return u.href
+  if (u.hash) {
+    try {
+      if (!/^[\p{L}\p{M}\d_-]{1,100}$/u.test(decodeURIComponent(u.hash.slice(1)))) u.hash = ''
+    } catch {
+      u.hash = ''
+    }
+  }
+  // Percent-encoding an international path or query can expand a raw URL.
+  if (u.href.length > MAX_URL) u.hash = ''
+  if (u.href.length > MAX_URL) u.search = ''
+  return u.href.length <= MAX_URL ? u.href : ''
 }
 export function sourceTitle(raw: string): string {
   return raw
