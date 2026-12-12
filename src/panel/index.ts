@@ -48,15 +48,25 @@ async function main() {
   let batch: Format = 'markdown'
   let type = 'md'
   let revision = 0
+  let refreshing = false
+  let review: 'selection' | 'filter' | undefined
+  let invalidateReview: (() => void) | undefined
+  let filtered = false
   let shown = 30
   let oldest = false
   const count = el('span', 'pill')
   const query = el('input')
   query.type = 'search'
+  query.dir = 'auto'
+  query.spellcheck = false
+  query.autocapitalize = 'none'
   query.autocomplete = 'off'
-  const search = el('div', 'search', icon(Search), query)
+  const search = el('search', 'search', icon(Search), query)
   const body = el('section', 'body')
   const bar = el('footer')
+  const fileNote = el('p', 'small file-note')
+  fileNote.id = 'file-note'
+  fileNote.setAttribute('role', 'status')
   const label = el('span', 'stat')
   const tools = el('div', 'row selection')
   const toolbar = el('section', 'head')
@@ -100,16 +110,79 @@ async function main() {
     renderList(true)
     tools.querySelector('button')?.focus({ preventScroll: true })
   }
+  function exportClips(items: Clip[], label: string, note: string) {
+    if (refreshing || !items.length) return
+    if (!review) return exportFile(items, type)
+    const reason = el(
+      'p',
+      '',
+      review === 'selection'
+        ? t(
+            'Your selection was cleared by a filter or removal.',
+            '筛选或移除片段后，原来的勾选已清空。',
+          )
+        : t('The filter now includes other clips.', '筛选范围已变化，结果包含其他片段。'),
+    )
+    reason.setAttribute('role', 'status')
+    const cancel = button(t('Cancel', '取消'), () => d.close(), undefined, 'quiet')
+    const confirm = button(
+      label,
+      () => {
+        if (confirm.disabled || refreshing) return
+        d.close()
+        exportFile(items, type)
+        review = undefined
+        refreshControls()
+      },
+      Download,
+      'primary',
+    )
+    const d = dialog(
+      t('Review export', '核对导出范围'),
+      t,
+      reason,
+      el('p', 'small', note),
+      el('div', 'line', cancel, confirm),
+    )
+    d.className = 'export-dialog'
+    cancel.focus()
+    // Keep the dialog in place if a second window changes the collection.
+    // A click already in flight must not land on the list underneath.
+    const invalidate = () => {
+      if (!d.open || confirm.disabled) return
+      confirm.disabled = true
+      reason.textContent = t(
+        'Clips changed. Close this window and review the list again.',
+        '片段有变化，请关闭此窗口并重新核对列表。',
+      )
+      cancel.focus()
+    }
+    invalidateReview = invalidate
+    d.addEventListener(
+      'close',
+      () => {
+        if (invalidateReview === invalidate) invalidateReview = undefined
+        if (document.activeElement === document.body)
+          bar.querySelector<HTMLButtonElement>('.export button:not(:disabled)')?.focus()
+      },
+      { once: true },
+    )
+  }
   function refreshControls() {
+    const focusedExport = bar.querySelector('.export :focus')?.localName
     const total = marked.size
+    if (total || !clips.length) review = undefined
     const items = visible.filter((c) => marked.has(c.id))
     count.textContent = String(clips.length)
     const all = visible.length > 0 && visible.every((c) => marked.has(c.id))
     label.textContent = total
       ? total + t(' selected', ' 条已选')
-      : visible.length + t(' shown', ' 条结果')
+      : visible.length +
+        (filtered
+          ? t(visible.length === 1 ? ' match' : ' matches', ' 条匹配')
+          : t(' total', ' 条记录'))
     const allButton = button(
-      all ? t('Deselect shown', '取消全选') : t('Select all', '全选'),
+      all ? t('Deselect all', '取消全选') : t('Select all', '全选'),
       chooseAll,
       all ? Check : CheckCheck,
       'quiet',
@@ -129,6 +202,13 @@ async function main() {
         tools.querySelector('select')?.focus({ preventScroll: true })
       },
     )
+    const jump = button(
+      t('Jump to copy and export', '跳到合并与导出'),
+      () => bar.querySelector('select')?.focus(),
+      undefined,
+      'jump',
+    )
+    jump.hidden = !visible.length
     tools.replaceChildren(
       allButton,
       order,
@@ -136,12 +216,13 @@ async function main() {
         'div',
         'inline',
         label,
-        total
+        total && !all
           ? button(
               t('Clear selection', '清除选择'),
               () => {
                 marked.clear()
                 renderList(true)
+                tools.querySelector('button')?.focus()
               },
               X,
               'square quiet',
@@ -149,6 +230,7 @@ async function main() {
             )
           : undefined,
       ),
+      jump,
     )
     const clear = button(
       t('Delete selected', '删除选中片段'),
@@ -197,13 +279,26 @@ async function main() {
     merge.disabled = !total
     merge.title = t('Copy the selected excerpts in the order shown', '按显示顺序合并复制所选片段')
     const exportSet = total ? items : visible
-    const download = button(
-      total ? t('Export selected', '导出所选') : t('Export shown', '导出结果'),
-      () => exportFile(exportSet, type),
-      Download,
-      'soft',
+    const scope = total
+      ? t('Export selected', '导出所选')
+      : filtered
+        ? t('Export matches', '导出匹配')
+        : t('Export all', '导出全部')
+    const caption = scope + ' · ' + exportSet.length
+    const note = t(
+      'Unencrypted file with text, titles and links.',
+      '文件未加密，含选文、标题和链接。',
     )
-    download.disabled = !exportSet.length
+    const hint = !review
+      ? note
+      : review === 'selection'
+        ? t('Selection cleared. Review before export.', '勾选已清空，导出前请核对范围。')
+        : t('Filter changed. Review before export.', '筛选范围已变化，导出前请核对。')
+    if (fileNote.textContent !== hint) fileNote.textContent = hint
+    const download = button(caption, () => exportClips(exportSet, caption, note), Download, 'soft')
+    download.disabled = refreshing || !exportSet.length
+    download.setAttribute('aria-describedby', fileNote.id)
+    if (review) download.setAttribute('aria-haspopup', 'dialog')
     const saveAs = select(
       t('Export format', '导出格式'),
       ['md', 'txt', 'json'].map((v) => option(v, v === 'md' ? 'Markdown' : v.toUpperCase())),
@@ -222,15 +317,9 @@ async function main() {
       el('div', 'row batch', format, merge, clear),
       el('h2', 'wide', t('Save to a file', '保存为文件')),
       el('div', 'row export', saveAs, download),
-      el(
-        'p',
-        'small',
-        t(
-          'Saved on this device. Sources keep titles and cleaned URLs.',
-          '仅保存在本机，来源包含标题和清理后的链接。',
-        ),
-      ),
+      fileNote,
     )
+    if (focusedExport) bar.querySelector<HTMLElement>('.export ' + focusedExport)?.focus()
   }
   function fail() {
     notice(t('Could not complete that action.', '操作失败，请稍后重试。'), undefined, true)
@@ -359,7 +448,7 @@ async function main() {
       el(
         'div',
         'row meta',
-        el('span', 'title', c.title),
+        el('bdi', 'title', c.title),
         el('div', 'inline', copyOne, cardAction, trash),
       ),
     )
@@ -374,12 +463,19 @@ async function main() {
       ? Array.from(previous.querySelectorAll('input,a,button')).indexOf(active!)
       : -1
     const q = query.value.toLocaleLowerCase().trim()
+    const prior = filtered && !marked.size && !review ? new Set(visible.map((c) => c.id)) : null
     visible = clips.filter(
       (c) => !q || [c.text, c.url, c.title].some((s) => s.toLocaleLowerCase().includes(q)),
     )
     if (oldest) visible.reverse()
     // Never merge, export or remove a selection hidden by the current filter.
-    if (marked.size) marked = new Set(visible.filter((c) => marked.has(c.id)).map((c) => c.id))
+    // If a filter or a deletion clears the last check, download would otherwise
+    // switch from those specific clips to every result at the same click target.
+    if (marked.size) {
+      marked = new Set(visible.filter((c) => marked.has(c.id)).map((c) => c.id))
+      if (!marked.size) review = 'selection'
+    } else if (prior && visible.some((c) => !prior.has(c.id))) review = 'filter'
+    filtered = !!q
     search.hidden = !clips.length
     tools.hidden = !clips.length
     bar.hidden = !clips.length
@@ -407,6 +503,7 @@ async function main() {
                 () => {
                   query.value = ''
                   renderList()
+                  query.focus()
                 },
                 X,
                 'soft',
@@ -426,7 +523,7 @@ async function main() {
       if (shown < visible.length)
         body.append(
           button(
-            t('Show more', '加载更多'),
+            t('Show more', '加载更多') + ' · ' + shown + ' / ' + visible.length,
             () => {
               const first = shown
               shown += 30
@@ -448,8 +545,15 @@ async function main() {
   }
   async function refresh() {
     const key = ++revision
+    invalidateReview?.()
+    // Keep the focused export control in the tab order during decryption.
+    // The click handler also checks this flag before constructing any file.
+    refreshing = true
+    bar.setAttribute('aria-busy', 'true')
     const latest = await loadClips()
     if (key !== revision) return
+    refreshing = false
+    bar.removeAttribute('aria-busy')
     clips = latest
     const ids = new Set(clips.map((x) => x.id))
     for (const id of expanded) if (!ids.has(id)) expanded.delete(id)

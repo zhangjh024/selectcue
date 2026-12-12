@@ -11,6 +11,17 @@ import type { Clip } from '../core/text.ts'
 import { button, el, type Label } from '../ui/dom.ts'
 import { dialog, notice } from '../ui/page.ts'
 
+// Only the domains of new clips are shown. Keep imported addresses inert.
+function sources(items: IncomingClip[], t: Label) {
+  const sites = [...new Set(items.map((x) => new URL(x.url).hostname))]
+  if (sites.length <= 2) return el('bdi', 'small quiet', sites.join(', '))
+  const list = el('ul', '', ...sites.map((host) => el('li', '', el('bdi', '', host))))
+  list.tabIndex = 0
+  const label = t(`All ${sites.length} source sites`, `全部 ${sites.length} 个来源网站`)
+  list.setAttribute('aria-label', label)
+  return el('details', 'source-sites', el('summary', '', label), list)
+}
+
 // Files stay in this extension page. A preview never writes or follows a link.
 export function importButton(t: Label, current: () => Clip[]) {
   const trigger = button(t('Import', '导入'), open, FileInput, 'restore-file quiet')
@@ -29,7 +40,10 @@ export function importButton(t: Label, current: () => Clip[]) {
       'soft choose',
     )
     const summary = el('div', 'import-preview')
-    summary.setAttribute('role', 'status')
+    // Announce the counts without reading the entire list of domains aloud.
+    const counts = el('div')
+    counts.setAttribute('role', 'status')
+    summary.append(counts)
     const apply = button(
       t('Add clips', '添加片段'),
       (e) => void save(e.detail === 0),
@@ -78,7 +92,8 @@ export function importButton(t: Label, current: () => Clip[]) {
       pending = []
       choose.disabled = true
       apply.disabled = true
-      summary.replaceChildren(t('Checking file…', '正在检查文件…'))
+      summary.replaceChildren(counts)
+      counts.replaceChildren(t('Checking file…', '正在检查文件…'))
       try {
         const rows = await readClipFile(file)
         if (!d.open) return
@@ -96,16 +111,14 @@ export function importButton(t: Label, current: () => Clip[]) {
                 `${total} new · ${duplicates} ${duplicates === 1 ? 'duplicate' : 'duplicates'}`,
                 `新增 ${total} 条，跳过重复 ${duplicates} 条。`,
               )
-        summary.replaceChildren(filename, el('div', '', text))
+        counts.replaceChildren(filename, el('div', '', text))
         if (total && total <= available) {
           pending = additions
-          const hosts = [...new Set(pending.map((x) => new URL(x.url).hostname))]
-          const sites = hosts.slice(0, 2).join(', ') + (hosts.length > 2 ? ' …' : '')
-          summary.append(el('bdi', 'small quiet', sites))
+          summary.append(sources(pending, t))
           apply.disabled = false
         }
       } catch (error) {
-        summary.replaceChildren(
+        counts.replaceChildren(
           el(
             'span',
             'danger',

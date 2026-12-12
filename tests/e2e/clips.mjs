@@ -1,7 +1,8 @@
-import { shot, delay, waitFor } from './harness.mjs'
+import { shot, waitFor } from './harness.mjs'
+import { exportClipFile } from './clip-export.mjs'
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { readdir, readFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 
 export async function run({
@@ -12,6 +13,7 @@ export async function run({
   page,
   storage,
   seed,
+  configure,
   bar,
   act,
   uiText,
@@ -114,25 +116,25 @@ export async function run({
   log('Independent fallback tabs consume only their own single-use search token')
   const p = await page(home + 'panel.html', 388, 775)
   await p.waitForSelector('article')
+  const caption = () => p.$eval('.export button', (el) => el.innerText)
+  assert.equal(await caption(), 'Export all · 2')
   await p.click('article:nth-child(2) input')
+  assert.equal(await caption(), 'Export selected · 1')
   await p.type('.search input', 'lake')
   assert.equal(await p.$$eval('article', (nodes) => nodes.length), 1)
   assert.equal(await p.$eval('.batch button', (el) => el.disabled), true)
+  assert.equal(await caption(), 'Export matches · 1')
+  await p.click('.export button')
+  await p.waitForSelector('.export-dialog[open]')
+  assert.ok(await p.evaluate(() => document.activeElement?.innerText === 'Cancel'))
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('.export-dialog', { hidden: true })
+  assert.ok(
+    await p.evaluate(() => document.activeElement === document.querySelector('.export button')),
+  )
   await p.click('.selection button')
-  async function download(type) {
-    await p.select('.export select', type)
-    await p.click('.export button')
-    const file = await waitFor(
-      () => readdir(downloads),
-      (fs) => fs.some((f) => f.endsWith('.' + type)),
-    )
-    return readFile(
-      path.join(
-        downloads,
-        file.find((f) => f.endsWith('.' + type)),
-      ),
-      'utf8',
-    )
+  async function download(type, directory = downloads, confirm = false) {
+    return readFile(await exportClipFile(p, directory, type, confirm), 'utf8')
   }
   const json = JSON.parse(await download('json'))
   assert.deepEqual(json, [clips[0]])
@@ -141,6 +143,8 @@ export async function run({
     el.value = ''
     el.dispatchEvent(new Event('input'))
   })
+  assert.equal(await caption(), 'Export all · 2')
+  assert.equal(await p.$eval('.export button', (el) => el.ariaHasPopup), 'dialog')
   await p.click('.selection button')
   await p.select('.selection select', 'oldest')
   const md = await download('md')
@@ -215,6 +219,11 @@ export async function run({
     await chrome.storage.local.set({ clips: await testRecords.seal('clips', samples) })
   }, clips[0])
   await p.waitForSelector('.body button.more')
+  assert.equal(await p.$$eval('article', (rows) => rows.length), 30)
+  assert.equal(await caption(), 'Export all · 42')
+  const directory = await mkdtemp(path.join(downloads, 'range-'))
+  const full = await download('txt', directory)
+  assert.equal(full.match(/^Clip \d+$/gm)?.length, 42)
   await p.focus('.body button.more')
   await p.keyboard.press('Enter')
   assert.equal(
@@ -232,6 +241,67 @@ export async function run({
   )
   assert.equal((await storage('clips')).length, 42)
   log('Invalid timestamp isolated. Show more and keyboard removal preserve the reading position')
+  await p.reload()
+  await p.waitForSelector('.body button.more')
+  await p.focus('.selection select')
+  await p.keyboard.press('Tab')
+  assert.ok(await p.evaluate(() => document.activeElement?.classList.contains('jump')))
+  await p.keyboard.press('Enter')
+  assert.ok(
+    await p.evaluate(() => document.activeElement === document.querySelector('.batch select')),
+  )
+  await p.click('article:first-child input')
+  await p.select('.export select', 'json')
+  await p.focus('.export button')
+  const selectedId = await p.$eval('article', (el) => el.dataset.clip)
+  await settings.evaluate(async (id) => testRecords.deleteClips([id]), selectedId)
+  await waitFor(caption, (name) => name === 'Export all · 41')
+  assert.ok(
+    await p.evaluate(() => document.activeElement === document.querySelector('.export button')),
+  )
+  await p.keyboard.press('Enter')
+  await p.waitForSelector('.export-dialog[open]')
+  await shot(p, 'export-review')
+  // Change the collection again while the confirmation is open.
+  const next = (await storage('clips'))[0]
+  await settings.evaluate(async (id) => testRecords.deleteClips([id]), next.id)
+  await waitFor(caption, (name) => name === 'Export all · 40')
+  await p.waitForSelector('.export-dialog .primary:disabled')
+  assert.match(await p.$eval('.export-dialog', (el) => el.innerText), /Clips changed/)
+  await shot(p, 'export-outdated')
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('.export-dialog', { hidden: true })
+  await p.waitForFunction(() => document.activeElement === document.querySelector('.export button'))
+  assert.equal(
+    (await readdir(directory)).some((f) => f.endsWith('.json')),
+    false,
+  )
+  await p.type('.search input', 'Clip 1')
+  assert.equal(await caption(), 'Export matches · 10')
+  const expected = (await storage('clips')).filter((row) => row.text.startsWith('Clip 1'))
+  assert.deepEqual(JSON.parse(await download('json', directory, true)), expected)
+  log('Counted export across pages, cleared selections and a second removal during review')
+  await configure({ locale: 'zh-CN', theme: 'dark' })
+  await p.setViewport({ width: 320, height: 440, deviceScaleFactor: 1 })
+  await p.waitForFunction(() => document.documentElement.lang === 'zh-CN')
+  await seed({ clips: [{ ...clips[0], text: 'مسار البحيرة', title: 'قصة الصيف' }, clips[1]] })
+  await p.waitForSelector('.empty button')
+  await p.click('.empty button')
+  await p.type('.search input', 'البحيرة')
+  assert.equal(await caption(), '导出匹配 · 1')
+  for (const selector of ['.search input', 'article .quote', 'article .title'])
+    assert.equal(await p.$eval(selector, (el) => getComputedStyle(el).direction), 'rtl')
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await shot(p, 'clips-rtl-zh')
+  await p.click('.export button')
+  await p.waitForSelector('.export-dialog[open]')
+  await shot(p, 'export-review-zh')
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('.export-dialog', { hidden: true })
+  await p.click('article input')
+  assert.equal(await caption(), '导出所选 · 1')
+  assert.equal(await p.$eval('.export button', (el) => el.ariaHasPopup), null)
+  log('Narrow Chinese export review, bidi title, quotation and search field')
   await seed({ clips })
   await p.close()
   await a.close()

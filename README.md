@@ -4,7 +4,7 @@
 
 [简体中文](README.zh-CN.md) · [Download the extension](https://github.com/zhangjh024/selectcue/releases/latest) · [Try it](#try-it) · [Privacy](PRIVACY.md) · [Roadmap](ROADMAP.md)
 
-Select a word, a measurement or a paragraph. A small toolbar offers three to five controls based on the selection. Translate a term, follow a citation or keep a quote with its source, then continue reading.
+Select a word, a measurement or a paragraph. A small toolbar offers three to five actions based on the selection. Translate a term, follow a citation or keep a quote with its source, then continue reading.
 
 ![SelectCue translates attention residue into Spanish on a practice article](docs/store/en/01-translate.png)
 
@@ -19,16 +19,16 @@ The initial distribution is on GitHub. The Chrome Web Store listing has not been
 
 Unpacked builds require manual updates. Export important clips first. Replace the files **in the same folder** and use **Reload** on the extensions page. Uninstalling clears local data.
 
-**Move clips between installations.** In Clips, clear the filter and any selection. Choose JSON and **Export shown**. In the other installation choose **Import → Choose JSON file**, check the source sites and counts, then choose **Add clips**. Existing clips are kept. Check the new collection before uninstalling the old version. Keep exports private. JSON files contain readable text and source links.
+**Move clips between installations.** In Clips, clear the filter and any selection. Choose JSON, check that **Export all** shows the full count and click it. In the other installation choose **Import → Choose JSON file**, check the source sites and counts, then choose **Add clips**. Existing clips are kept. Check the new collection before uninstalling the old version. Keep exports private. JSON files contain readable text and source links.
 
 ## Try it
 
-Select just the bold text in any line below. The same examples are available on the bundled welcome page.
+Select just the bold text in any line below. The first three examples are also on the welcome page. You can select each example there or use its button with Enter or Space.
 
 - When you switch tasks, **attention residue** can make the next one harder to start. Choose **Translate**, then Spanish or Chinese. This phrase works offline from the built-in glossary.
 - We walked **12.5 miles** along the ridge. **Convert** shows 20.1168 km.
 - Read **RFC 9110** to check the original HTTP semantics specification. Choose **Sources** to see the destination.
-- **A single line about where to begin tomorrow gives an unfinished thought a place to rest.** Save this quote. Save another from a different page, open **Clips**, select both and export them together.
+- **A single line about where to begin tomorrow gives an unfinished thought a place to rest.** Save this quote. Save another from a different page, open **Clips**, choose **Oldest first**, select both and export them together. Check the count on **Export selected**.
 
 For more examples, try the [conversion guide](docs/design/conversions.md). Some actions appear under **More**. Click the arrow beside **Copy** to change format.
 
@@ -52,7 +52,7 @@ For more examples, try the [conversion guide](docs/design/conversions.md). Some 
 ## Make it yours
 
 - Switch between automatic, hold **Alt** (**Option** on macOS) and shortcut-only activation. Pause a site or use an allowlist. Exclusions take precedence and include subdomains.
-- Pin up to two actions, move others to **More**, and choose three, four or five controls including **More**. Themes follow the system or stay light or dark. The interface supports English and Simplified Chinese.
+- Pin up to two actions, move others to **More**, and choose three, four or five actions including **More**. Themes follow the system or stay light or dark. The interface supports English and Simplified Chinese.
 - Suggested shortcuts are **Alt + Shift + S** for the current selection and **Alt + Shift + C** for Clips. Check the actual bindings at `chrome://extensions/shortcuts`. Arrow keys move through the toolbar, Enter activates and Escape backs out.
 
 **Prepare languages ahead of time.** Open Settings → Languages & units → Check availability. Choose a translation pair or the passage language for a summary or explanation. The check alone does not start a download. If you choose **Load in Chrome**, leave Settings open and keep reading in another tab. A language model can take several GB. Individual sites can still require approval or block Chrome's language tools.

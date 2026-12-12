@@ -37,19 +37,38 @@ h1 {
 .search .icon {
   position: absolute;
   top: 11px;
-  left: 11px;
+  left: var(--search-inset, 11px);
   width: 16px;
   color: var(--muted);
 }
+.search:has(input:dir(rtl)) .icon {
+  left: auto;
+  right: var(--search-inset, 11px);
+}
 input[type='search'] {
-  padding: 8px 12px 8px 35px;
+  padding-block: 8px;
+  padding-inline: 35px 12px;
   background: var(--soft);
   height: 39px;
   width: 100%;
   font-size: 13px;
 }
 .selection {
+  position: relative;
   margin: 6px 0;
+}
+.selection .jump {
+  position: absolute;
+  top: 100%;
+  left: 6px;
+  z-index: 1;
+  background: var(--active);
+}
+.jump:not(:focus-visible) {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 .selection > button {
   margin-left: -7px;
@@ -94,6 +113,8 @@ time {
   flex: none;
 }
 .quote {
+  flex: 1;
+  text-align: start;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   color: var(--ink);
@@ -219,8 +240,11 @@ footer button.primary {
 .export {
   margin: 8px 0;
 }
+.file-note {
+  color: var(--muted);
+}
 .snack {
-  bottom: 142px;
+  bottom: 150px;
 }
 @media (max-height: 520px) {
   .head > .row:first-child {
@@ -238,11 +262,21 @@ footer button.primary {
   footer {
     padding: 7px 0;
   }
-  footer p {
-    display: none;
+  .export {
+    margin-bottom: 3px;
   }
   .snack {
-    bottom: 101px;
+    bottom: 128px;
+  }
+}
+@media (max-width: 350px) {
+  .selection > button .icon,
+  footer .batch .primary .icon,
+  footer .export button .icon {
+    display: none;
+  }
+  footer button.primary {
+    padding-inline: 7px;
   }
 }
 @media (max-width: 310px) {
@@ -363,11 +397,11 @@ footer button.primary {
     height: 43px;
     font-size: 14px;
     background: var(--paper);
-    padding-left: 40px;
+    padding-inline-start: 40px;
   }
   .search .icon {
+    --search-inset: 14px;
     top: 13px;
-    left: 14px;
   }
   .selection {
     grid-area: selection;
@@ -481,6 +515,31 @@ footer button.primary {
 .import-dialog {
   width: 360px;
 }
+dialog:modal,
+dialog::backdrop {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+}
+.source-sites summary {
+  cursor: pointer;
+  color: var(--olive);
+  font-weight: 580;
+  padding: 4px 0;
+}
+.source-sites ul {
+  margin: 5px 0;
+  padding: 8px 12px 8px 26px;
+  max-height: min(28dvh, 180px);
+  overflow: auto;
+  background: var(--soft);
+  border-radius: 9px;
+  font-size: 12px;
+}
+.source-sites li + li {
+  margin-top: 4px;
+}
 .import-dialog .choose {
   width: 100%;
   padding: 10px;
@@ -504,10 +563,10 @@ footer button.primary {
     display: none;
   }
 }
-:root[data-theme='dark'] .import-dialog .primary:not(:disabled) {
+:root[data-theme='dark'] :is(.import-dialog, .export-dialog) .primary:not(:disabled) {
   color: var(--black);
   background: var(--accent);
 }
-:root[data-theme='dark'] .import-dialog .primary:hover:not(:disabled) {
+:root[data-theme='dark'] :is(.import-dialog, .export-dialog) .primary:hover:not(:disabled) {
   background: #c6ec71;
 }
