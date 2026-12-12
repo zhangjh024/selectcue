@@ -99,7 +99,7 @@ export function normalizeHost(raw: string): string | null {
   try {
     const u = new URL(/^https?:\/\//i.test(val) ? val : 'https://' + val)
     const name = u.hostname.replace(/\.$/, '')
-    if (!name || name.length > 253 || !/^(\[[\da-f:]+\]|[a-z\d-]+(?:\.[a-z\d-]+)*)$/.test(name))
+    if (!name || name.length > 253 || !/^(\[[\da-f:]+\]|[a-z\d_-]+(?:\.[a-z\d_-]+)*)$/.test(name))
       return null
     return name
   } catch {

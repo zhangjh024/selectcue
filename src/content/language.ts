@@ -45,7 +45,10 @@ export async function languageAction(
       signal,
       onProgress: (progress) => {
         if (!signal.aborted)
-          waiting.textContent = t('Downloading… ', '正在下载… ') + Math.round(progress * 100) + '%'
+          waiting.textContent =
+            progress >= 1
+              ? t('Preparing the on-device model…', '正在准备本地模型…')
+              : t('Downloading… ', '正在下载… ') + Math.round(progress * 100) + '%'
       },
     })
     if (signal.aborted || result.status === 'aborted') return
@@ -144,7 +147,8 @@ export async function languageAction(
         )
       data.append(
         ui.footer(
-          button(t('Listen', '发音'), () => void languageAction(ui, 'speak'), Volume2, 'quiet'),
+          text.length <= 1000 &&
+            button(t('Listen', '发音'), () => void languageAction(ui, 'speak'), Volume2, 'quiet'),
           result.text && ui.copyButton(result.text),
         ),
       )

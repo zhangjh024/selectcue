@@ -69,7 +69,9 @@ function more(ui: Surface) {
   const list = el('div', 'grid')
   for (const action of ui.cues.extra) {
     const [glyph, en, zh] = tools[action]
-    list.append(button(t(en, zh), () => ui.dispatch(action), glyph))
+    const item = button(t(en, zh), () => ui.dispatch(action), glyph)
+    item.dataset.extra = action
+    list.append(item)
   }
   if (!ui.cues.first.includes('copy'))
     list.append(button(t('Copy as…', '复制为…'), () => copyOptions(ui), ChevronDown))
@@ -79,8 +81,14 @@ function more(ui: Surface) {
     try {
       await request(key, null)
       ui.close()
-    } catch {
-      ui.fail()
+    } catch (e) {
+      if (e instanceof CueError && e.message === 'siteLimit')
+        ui.notice(
+          t('Site list full. Remove a site in Settings.', '列表已满，请先在设置中移除站点。'),
+          [],
+          false,
+        )
+      else ui.fail()
     }
   }
   ui.draw(
@@ -120,11 +128,13 @@ function copyOptions(ui: Surface) {
 }
 async function save(ui: Surface) {
   const t = ui.tr
+  if (ui.saving) return
   if (ui.saved) {
     await ui.openPanel()
     return
   }
   const signal = ui.signal
+  ui.saving = true
   try {
     const { id, existed } = await request('save', ui.excerpt)
     if (signal.aborted) return
@@ -150,6 +160,8 @@ async function save(ui: Surface) {
       [button(t('Manage', '管理'), () => void ui.openPanel())],
       false,
     )
+  } finally {
+    ui.saving = false
   }
 }
 function valueRow(

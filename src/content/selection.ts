@@ -5,17 +5,36 @@ import { request } from '../core/bridge.ts'
 import { Surface } from './surface.ts'
 import { perform } from './actions.ts'
 
+const excluded =
+  'input,textarea,select,option,button,[role="textbox"],[role="searchbox"],[role="combobox"],[role="spinbutton"],[contenteditable]:not([contenteditable="false"]),[data-selectcue-ignore],.monaco-editor,.cm-editor,.CodeMirror,.ProseMirror'
+function onExcludedPath(node: EventTarget) {
+  // composedPath already includes every ancestor, including the shadow host.
+  return node instanceof Element && node.matches(excluded)
+}
 function editable(node: EventTarget | null): boolean {
-  const el = node instanceof Element ? node : node instanceof Node ? node.parentElement : null
-  if (!el) return false
-  if (el instanceof HTMLElement && el.isContentEditable) return true
-  return !!el.closest(
-    'input,textarea,select,option,button,[role="textbox"],[role="searchbox"],[role="combobox"],[role="spinbutton"],[contenteditable]:not([contenteditable="false"]),[data-selectcue-ignore],.monaco-editor,.cm-editor,.CodeMirror,.ProseMirror',
-  )
+  let el = node instanceof Element ? node : node instanceof Node ? node.parentElement : null
+  while (el) {
+    if ((el instanceof HTMLElement && el.isContentEditable) || el.closest(excluded)) return true
+    const root = el.getRootNode()
+    el = root instanceof ShadowRoot ? root.host : null
+  }
+  return false
+}
+function modalAncestor(node: Node) {
+  let el = node instanceof Element ? node : node.parentElement
+  while (el) {
+    const dialog = el.closest('dialog:modal')
+    if (dialog instanceof HTMLDialogElement) return dialog
+    const root = el.getRootNode()
+    el = root instanceof ShadowRoot ? root.host : null
+  }
 }
 function isCode(node: Node) {
   const e = node instanceof Element ? node : node.parentElement
   return !!e?.closest('code,pre,kbd,samp')
+}
+function isFocusOwner() {
+  return document.hasFocus() && !document.activeElement?.matches('iframe,frame,object,embed')
 }
 function selectionFrom(path?: EventTarget[]) {
   for (const node of path ?? []) {
@@ -26,24 +45,47 @@ function selectionFrom(path?: EventTarget[]) {
   }
   return document.getSelection()
 }
+// Check the entire selected range, including an editable or excluded subtree
+// between two otherwise ordinary endpoints. Bound work on very large ranges.
+function crossesEditor(range: Range) {
+  if (range.commonAncestorContainer.nodeType === Node.TEXT_NODE) return false
+  let node: Node | null = range.startContainer
+  if (node.nodeType === Node.ELEMENT_NODE && node.childNodes[range.startOffset])
+    node = node.childNodes[range.startOffset]
+  const walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_ALL)
+  walker.currentNode = node
+  let seen = 0
+  while (node) {
+    if (++seen > 3200) return true
+    if (!range.intersectsNode(node)) break
+    if (onExcludedPath(node)) return true
+    if (node === range.endContainer && node.nodeType === Node.TEXT_NODE) break
+    node = walker.nextNode()
+  }
+  return false
+}
+function endpoints(s: Selection | null) {
+  return s && !s.isCollapsed ? [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset] : null
+}
 function snapshot(sel: Selection | null, manual: boolean) {
   if (!sel || !sel.rangeCount || sel.isCollapsed || !sel.anchorNode || !sel.focusNode) return null
   if (editable(sel.anchorNode) || editable(sel.focusNode) || editable(document.activeElement))
     return null
   const r = sel.getRangeAt(0)
   if (r.collapsed || !r.startContainer.isConnected || !r.endContainer.isConnected) return null
+  if (crossesEditor(r)) return null
   // Avoid materializing a giant page selection if its endpoints span the root.
   if (!manual && r.commonAncestorContainer === document.body && sel.anchorNode === document.body)
     return null
   const text = sel.toString().trim()
   if (!text || text.length > MAX_TEXT) return null
-  if (!manual && looksPrivate(text) && !/^\d{13}$/.test(text)) return null
+  if (!manual && looksPrivate(text)) return null
   const url = sourceURL(location.href)
   if (!url) return null
   const range = r.cloneRange()
   const excerpt = { text, title: sourceTitle(document.title), url }
   const code = isCode(sel.anchorNode) && isCode(sel.focusNode)
-  return { range, excerpt, code }
+  return { range, excerpt, code, dialog: modalAncestor(sel.anchorNode) }
 }
 function bounds(r: Range) {
   if (!r.startContainer.isConnected || !r.endContainer.isConnected || r.collapsed) return null
@@ -55,6 +97,8 @@ export function init() {
   if (document.contentType !== 'text/html' || chrome.extension.inIncognitoContext) return
   let ui: Surface | null = null,
     gesture: PointerEvent | null = null
+  let recentRoot: WeakRef<ShadowRoot> | undefined
+  let previous: ReturnType<typeof endpoints> = null
   let pending = 0,
     timer = 0
   const lifetime = new AbortController()
@@ -66,6 +110,8 @@ export function init() {
   }
   function activate(manual: boolean, modified = false, path?: EventTarget[]) {
     dismiss()
+    const last = recentRoot?.deref()
+    if (!path && last?.isConnected) path = [last]
     const key = pending
     const href = location.href
     async function check() {
@@ -77,17 +123,19 @@ export function init() {
       if (
         !selection?.rangeCount ||
         selection.isCollapsed ||
-        !document.hasFocus() ||
+        !isFocusOwner() ||
         document.visibilityState !== 'visible'
       )
         return
       try {
         const s = await request('settings', null)
-        if (!s || key !== pending || href !== location.href || !document.hasFocus()) return
+        if (!s || key !== pending || href !== location.href || !isFocusOwner()) return
         if (!manual && (s.trigger === 'keyboard' || (s.trigger === 'modifier' && !modified))) return
         const input = snapshot(selectionFrom(path), manual)
         if (!input || !bounds(input.range)) return
-        const { range, excerpt, code } = input
+        const { range, excerpt, code, dialog } = input
+        const root = range.startContainer.getRootNode()
+        recentRoot = root instanceof ShadowRoot ? new WeakRef(root) : undefined
         const locale = language(s)
         const cues = rank(excerpt.text, s, locale, code)
         const surface: Surface = new Surface(
@@ -102,7 +150,7 @@ export function init() {
           },
         )
         ui = surface
-        surface.show(manual)
+        surface.show(manual, dialog)
       } catch {
         // An update can invalidate the isolated world while the selection is pending.
         dismiss()
@@ -120,17 +168,19 @@ export function init() {
     'pointerdown',
     (event) => {
       gesture = null
-      if (!event.isTrusted || ui?.contains(event.target)) return
+      if (!event.isTrusted || ui?.contains(event)) return
       dismiss()
       if (
         !event.isPrimary ||
         event.pointerType === 'touch' ||
         event.button !== 0 ||
         event.ctrlKey ||
-        event.metaKey ||
-        event.composedPath().some(editable)
+        event.metaKey
       )
         return
+      const path = event.composedPath()
+      if (path.some(onExcludedPath)) return
+      previous = endpoints(selectionFrom(path))
       gesture = event
     },
     options,
@@ -138,8 +188,10 @@ export function init() {
   document.addEventListener(
     'pointerup',
     (event) => {
-      const start = gesture
+      const start = gesture,
+        before = previous
       gesture = null
+      previous = null
       if (
         !start ||
         !event.isTrusted ||
@@ -147,21 +199,18 @@ export function init() {
         event.button !== 0 ||
         event.ctrlKey ||
         event.metaKey ||
-        ui?.contains(event.target)
+        ui?.contains(event)
       )
         return
       const path = event.composedPath()
-      if (path.some(editable)) return
+      if (path.some(onExcludedPath)) return
       const moved = Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY)
       // A second click can select a word without pointer movement. A stationary
       // single click on a pre-existing selection must not reopen the toolbar.
-      if (
-        moved < 3 &&
-        !start.shiftKey &&
-        document.getSelection()?.isCollapsed &&
-        !path.some((n) => n instanceof ShadowRoot)
-      )
-        return
+      if (moved < 3 && !start.shiftKey) {
+        const now = endpoints(selectionFrom(path))
+        if (!now || before?.every((p, i) => p === now[i])) return
+      }
       activate(false, event.altKey || start.altKey, path)
     },
     options,
@@ -184,7 +233,7 @@ export function init() {
   document.addEventListener(
     'keydown',
     (event) => {
-      if (!event.isTrusted || ui?.contains(event.target) || event.isComposing) return
+      if (!event.isTrusted || ui?.contains(event) || event.isComposing) return
       if (event.key === 'Escape') {
         if (ui) ui.back()
         else dismiss()
@@ -205,12 +254,7 @@ export function init() {
   document.addEventListener(
     'keyup',
     (event) => {
-      if (
-        !event.isTrusted ||
-        event.isComposing ||
-        ui?.contains(event.target) ||
-        editable(event.target)
-      )
+      if (!event.isTrusted || event.isComposing || ui?.contains(event) || editable(event.target))
         return
       if (
         event.shiftKey &&
@@ -223,8 +267,11 @@ export function init() {
   document.addEventListener(
     'selectionchange',
     () => {
-      if (!ui || ui.inFocus || ui.active || gesture) return
-      const sel = selectionFrom()
+      if (!ui || gesture || ui.inFocus) return
+      const root = recentRoot?.deref()
+      const sel = selectionFrom(root?.isConnected ? [root] : undefined)
+      if (sel?.anchorNode?.getRootNode() === ui.root || sel?.anchorNode === ui.host) return
+      if (sel?.isCollapsed && ui.active) return
       if (sel?.isCollapsed || sel?.toString().trim() !== ui.excerpt.text) dismiss()
     },
     options,
@@ -235,6 +282,17 @@ export function init() {
       if (document.hidden) dismiss()
     },
     options,
+  )
+  window.addEventListener(
+    'blur',
+    () => {
+      if (window !== window.top || document.activeElement?.matches('iframe,frame')) dismiss()
+      else if (ui)
+        requestAnimationFrame(() => {
+          if (document.activeElement?.matches('iframe,frame')) dismiss()
+        })
+    },
+    { signal: lifetime.signal },
   )
   window.addEventListener('pagehide', dismiss, options)
   window.addEventListener('popstate', dismiss, options)
@@ -248,7 +306,7 @@ export function init() {
       send(location.hostname)
       return
     }
-    if (message?.cue === 'show' && document.hasFocus()) {
+    if (message?.cue === 'show' && isFocusOwner()) {
       if (ui) ui.focusBar()
       else activate(true)
     }

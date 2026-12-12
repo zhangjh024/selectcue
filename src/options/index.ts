@@ -1,4 +1,5 @@
 import './style.css'
+import { mergeRules } from '../core/sites.ts'
 import {
   ChevronDown,
   ArrowUp,
@@ -390,7 +391,8 @@ async function main() {
       area.spellcheck = false
       area.autocomplete = 'off'
       area.placeholder = 'example.org\nnews.example.com'
-      area.value = state[key].join('\n')
+      let initial = state[key]
+      area.value = initial.join('\n')
       area.setAttribute('aria-label', title)
       const info = el('span', 'small danger')
       info.setAttribute('role', 'alert')
@@ -411,8 +413,22 @@ async function main() {
             return
           }
           info.textContent = ''
-          await save({ [key]: list })
-          area.value = state[key].join('\n')
+          apply.disabled = true
+          try {
+            state = await updateSettings((latest) => ({
+              [key]: mergeRules(initial, latest[key], list as string[]),
+            }))
+            initial = state[key]
+            area.value = initial.join('\n')
+            notice(t('Site list saved', '站点规则已保存'))
+          } catch {
+            info.textContent = t(
+              'Could not save. Check the 500-domain limit.',
+              '保存失败，请检查 500 个域名的上限。',
+            )
+          } finally {
+            apply.disabled = false
+          }
         },
         undefined,
         'soft',

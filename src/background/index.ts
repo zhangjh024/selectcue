@@ -1,7 +1,8 @@
 import { CueError, type Message, type Result, type Kind } from '../core/bridge.ts'
 import { addClip, deleteClips, loadSettings, openCard, updateSettings } from '../core/storage.ts'
-import { engines, isEnabled } from '../core/settings.ts'
-import { webURL } from '../core/text.ts'
+import { engines, parseSettings, isEnabled } from '../core/settings.ts'
+import { toggleSite } from '../core/sites.ts'
+import { webURL, MAX_QUERY } from '../core/text.ts'
 import { lookup, preview, rates } from './online.ts'
 
 async function protectStorage() {
@@ -36,6 +37,44 @@ async function handle(m: Message, sender: Sender): Promise<Result<Kind>> {
   const tab = sender.tab
   const host = sender.url ? webURL(sender.url)?.hostname : null
   if (!tab || !host || tab.incognito) throw new CueError('invalid')
+  if (m.kind === 'edit') {
+    const draft = m.payload
+    if (
+      typeof draft?.query !== 'string' ||
+      draft.query.length > MAX_QUERY ||
+      !engines.includes(draft.engine)
+    )
+      throw new CueError('invalid')
+    // Opening the native panel must happen in the original click task.
+    let fallback = false
+    try {
+      await chrome.sidePanel.open({ windowId: tab.windowId })
+    } catch {
+      fallback = true
+    }
+    if (!(await preferences(host, sender))) throw new CueError('disabled')
+    const key = 'query-' + tab.windowId
+    await chrome.storage.session.set({
+      [key]: {
+        query: draft.query,
+        site: host,
+        scoped: draft.scoped === true,
+        engine: draft.engine,
+        created: Date.now(),
+      },
+    })
+    if (fallback)
+      await chrome.tabs.create({
+        windowId: tab.windowId,
+        url: chrome.runtime.getURL('panel.html') + '#edit',
+      })
+    return null
+  }
+  if (
+    !['settings', 'panel', 'options', 'forget'].includes(m.kind) &&
+    !(await preferences(host, sender))
+  )
+    throw new CueError('disabled')
   switch (m.kind) {
     case 'settings':
       return preferences(host, sender)
@@ -50,7 +89,7 @@ async function handle(m: Message, sender: Sender): Promise<Result<Kind>> {
       await updateSettings({ engine: m.payload })
       return null
     case 'pauseSite':
-      await updateSettings((s) => ({ exclude: [host, ...s.exclude] }))
+      await updateSettings((s) => toggleSite(s, host, false))
       return null
     case 'save':
       if (m.payload?.url !== undefined && webURL(m.payload.url)?.hostname === host)
@@ -99,6 +138,39 @@ chrome.commands.onCommand.addListener((name, tab) => {
       if (name === 'show-actions') await chrome.tabs.sendMessage(id, { cue: 'show' })
     } catch {
       // Privileged pages and tabs opened before installation have no receiver.
+    }
+  })()
+})
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.settings) return
+  const { oldValue, newValue } = changes.settings
+  const important = (s: unknown) => {
+    const p = parseSettings(s)
+    return [
+      p.enabled,
+      p.trigger,
+      p.exclude,
+      p.include,
+      p.siteMode,
+      p.locale,
+      p.theme,
+      p.pinned,
+      p.hidden,
+      p.actionCount,
+    ]
+  }
+  if (JSON.stringify(important(oldValue)) === JSON.stringify(important(newValue))) return
+  void (async () => {
+    try {
+      const tabs = await chrome.tabs.query({ active: true })
+      await Promise.allSettled(
+        tabs
+          .filter((t) => t.id !== undefined && !t.incognito)
+          .map((t) => chrome.tabs.sendMessage(t.id!, { cue: 'dismiss' })),
+      )
+    } catch {
+      /* Window closed during a preference change. */
     }
   })()
 })

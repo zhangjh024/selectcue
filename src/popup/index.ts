@@ -1,6 +1,7 @@
 import './style.css'
 import { Settings2, Layers, LockKeyhole, ArrowRight, Globe, Keyboard } from 'lucide'
-import { isEnabled, matchesSite, type Settings } from '../core/settings.ts'
+import { toggleSite } from '../core/sites.ts'
+import { isEnabled, matchesSite } from '../core/settings.ts'
 import { loadClips, loadSettings, updateSettings } from '../core/storage.ts'
 import { button, el, icon } from '../ui/dom.ts'
 import { app, brand, fatal, view, toggle, triggers, segmented, notice } from '../ui/page.ts'
@@ -41,7 +42,7 @@ async function main() {
       window.close()
     }
   }
-  async function set(patch: Partial<Settings>) {
+  async function set(patch: Parameters<typeof updateSettings>[0]) {
     try {
       const active = document.activeElement as HTMLElement | null
       const focusId = active?.getAttribute('data-value') || active?.closest('label')?.id
@@ -58,13 +59,19 @@ async function main() {
           .querySelector<HTMLElement>('[data-value="' + focusId + '"], #' + focusId + ' input')
           ?.focus()
     } catch {
-      notice(t('Unable to save. Reopen this menu.', '保存失败，请重新打开扩展。'), undefined, true)
+      await main()
+      notice(
+        t(
+          'Check your site lists in Settings (500 domains maximum).',
+          '请检查设置中的站点规则，每个列表最多 500 项。',
+        ),
+        undefined,
+        true,
+      )
     }
   }
   function setSite(enabled: boolean) {
-    const next = enabled ? s.exclude.filter((h) => h !== host) : [host, ...s.exclude]
-    const include = s.siteMode === 'include' && enabled ? [host, ...s.include] : s.include
-    void set({ exclude: next, include })
+    void set((prev) => toggleSite(prev, host, enabled))
   }
   const global = toggle(
     t('Selection toolbar', '划词工具栏'),

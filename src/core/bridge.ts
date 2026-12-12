@@ -4,7 +4,14 @@ import type { RateTable } from '../convert/types.ts'
 import type { DictionaryEntry } from '../language/dictionary.ts'
 import type { Preview, Provider } from '../search/providers.ts'
 
+export interface QueryDraft {
+  query: string
+  engine: Engine
+  site: string
+  scoped: boolean
+}
 interface Messages {
+  edit: [Omit<QueryDraft, 'site'>, null]
   settings: [null, Settings | null]
   setEngine: [Engine, null]
   pauseSite: [null, null]

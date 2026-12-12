@@ -1,4 +1,5 @@
 import './style.css'
+import { listenForEdits } from './query.ts'
 import {
   Bookmark,
   Settings2,
@@ -371,5 +372,6 @@ async function main() {
     if (changes.clips) void refresh().catch(fatal)
   })
   await refresh()
+  await listenForEdits()
 }
 void main().catch(fatal)

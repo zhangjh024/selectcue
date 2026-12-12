@@ -30,6 +30,7 @@ export class Surface {
   translation = ''
   sourceLanguage: string
   targetLanguage: string
+  saving = false
   saved = false
   constructor(
     readonly excerpt: Excerpt,
@@ -126,12 +127,16 @@ export class Surface {
   get inFocus() {
     return this.root.activeElement !== null
   }
-  contains(target: EventTarget | null) {
-    return target === this.host
+  contains(event: Event) {
+    return event.target === this.host || event.composedPath().includes(this.host)
   }
-  show(keyboard: boolean) {
+  show(keyboard: boolean, dialog?: HTMLDialogElement) {
     this.keyboard = keyboard
-    document.documentElement.append(this.host)
+    // A modal dialog makes nodes outside it inert, including top-layer popovers.
+    // Mount within the active dialog so clicks can't fall through to page controls.
+    const mount = dialog ?? document.documentElement
+    mount.append(this.host)
+    dialog?.addEventListener('close', () => this.close(), { signal: this.lifetime.signal })
     try {
       this.host.showPopover()
     } catch {

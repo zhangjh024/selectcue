@@ -151,11 +151,11 @@ time {
   margin-right: -4px;
   flex: none;
 }
-.inline button {
+.inline button.square {
   width: 29px;
   min-height: 29px;
 }
-.inline button .icon {
+.inline button.square .icon {
   width: 15px;
   height: 15px;
 }
@@ -258,4 +258,39 @@ footer button.primary {
   .meta {
     gap: 2px;
   }
+}
+.edit-query {
+  min-width: min(300px, 100vw - 78px);
+}
+.edit-query textarea {
+  min-height: 87px;
+}
+.edit-query .line {
+  margin-top: 15px;
+}
+.edit-query .restrict {
+  font-size: 13px;
+  cursor: pointer;
+  flex-wrap: nowrap;
+  overflow-wrap: anywhere;
+}
+.edit-query .entry {
+  padding: 10px;
+  margin: 9px 0;
+  background: var(--soft);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.edit-query a {
+  display: inline-flex;
+  gap: 4px;
+  align-items: flex-start;
+}
+.edit-query .results {
+  max-height: 35vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.edit-query .small {
+  margin: 12px 0 7px;
 }

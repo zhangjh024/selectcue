@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, FileSearch, Search } from 'lucide'
+import { ArrowUpRight, BookOpen, FileSearch, Search, PenLine } from 'lucide'
 import { engines, type Engine } from '../core/settings.ts'
 import { MAX_QUERY } from '../core/text.ts'
 import { CueError, request } from '../core/bridge.ts'
@@ -10,22 +10,34 @@ import type { Surface } from './surface.ts'
 export function search(ui: Surface, mode: 'search' | 'sources', translated = false) {
   const signal = ui.start(mode),
     t = ui.tr
-  const input = el('input')
   const host = new URL(ui.excerpt.url).hostname
   let sequence = 0
-  input.type = 'search'
-  input.maxLength = MAX_QUERY
-  input.autocomplete = 'off'
-  input.spellcheck = false
-  input.setAttribute('aria-label', t('Search query', '搜索内容'))
-  input.value = translated ? ui.translation : ui.excerpt.text
+  let query = translated ? ui.translation : ui.excerpt.text
+  const label = el('span', 'query-text', query)
+  label.dir = 'auto'
+  // A page can observe composed keyboard events even with a closed shadow root.
+  // Only the extension panel accepts typed queries.
+  const edit = button(
+    t('Edit in side panel', '在侧边栏编辑搜索词'),
+    async () => {
+      try {
+        await request('edit', { query, engine: ui.settings.engine, scoped: scope.checked })
+        ui.close()
+      } catch {
+        ui.fail()
+      }
+    },
+    PenLine,
+    'small quiet',
+    true,
+  )
   const choices = el('div', 'chips')
   const scope = el('input')
   scope.type = 'checkbox'
   const site = el('label', 'site', scope, el('span', '', t('Only on ', '仅搜索 ') + host))
   const go = el('button', 'btn', icon(ArrowUpRight))
   go.type = 'submit'
-  const form = el('form', 'query', icon(Search), input, go)
+  const form = el('form', 'query', icon(Search), label, edit, go)
   const results = el('div')
   results.setAttribute('aria-live', 'polite')
   const previewNote = el('p', 'note')
@@ -45,8 +57,11 @@ export function search(ui: Surface, mode: 'search' | 'sources', translated = fal
   }
   function update() {
     sequence++
+    query = query.replace(/\s*\r?\n\s*/gu, ' ')
+    label.textContent = query
+    label.title = query
     const engine = ui.settings.engine,
-      q = input.value.trim()
+      q = query.trim()
     const name = t('Search with ', '用 ') + engine + t('', ' 搜索')
     go.setAttribute('aria-label', name)
     go.title = name
@@ -76,7 +91,7 @@ export function search(ui: Surface, mode: 'search' | 'sources', translated = fal
   }
   async function showResults(provider: Provider) {
     const token = ++sequence
-    const q = input.value.trim()
+    const q = query.trim()
     results.replaceChildren(ui.note(t('Looking up results…', '正在查询…')))
     try {
       const list = await request('preview', { query: q, provider, locale: ui.locale })
@@ -135,7 +150,7 @@ export function search(ui: Surface, mode: 'search' | 'sources', translated = fal
       () => {
         ui.settings.engine = engine as Engine
         update()
-        input.focus({ preventScroll: true })
+
         void remember(engine)
       },
     )
@@ -169,7 +184,7 @@ export function search(ui: Surface, mode: 'search' | 'sources', translated = fal
         ],
         translated ? 'translation' : 'original',
         (v) => {
-          input.value = v === 'translation' ? ui.translation : ui.excerpt.text
+          query = v === 'translation' ? ui.translation : ui.excerpt.text
           update()
         },
       )
@@ -180,18 +195,11 @@ export function search(ui: Surface, mode: 'search' | 'sources', translated = fal
   form.addEventListener('submit', (e) => {
     e.preventDefault()
     if (!e.isTrusted || !navigator.userActivation.isActive) return
-    const href = queryURL(
-      ui.settings.engine,
-      input.value,
-      ui.locale,
-      scope.checked ? host : undefined,
-    )
+    const href = queryURL(ui.settings.engine, query, ui.locale, scope.checked ? host : undefined)
     if (href) window.open(href, '_blank', 'noopener,noreferrer')
   })
-  input.addEventListener('input', update)
+
   scope.addEventListener('change', update)
   ui.draw(ui.header(heading), form, choices, site, details, previewNote, results)
   update()
-  input.focus({ preventScroll: true })
-  input.select()
 }
