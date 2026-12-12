@@ -1,0 +1,133 @@
+<!doctype html>
+  <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      <meta name="referrer" content="no-referrer">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+      <title>Privacy notice · SelectCue</title>
+      <meta name="description" content="How SelectCue handles selections, site access, local storage, optional online actions and removal.">
+      <link rel="canonical" href="https://zhangjh024.github.io/selectcue/privacy/">
+      <link rel="alternate" hreflang="en" href="https://zhangjh024.github.io/selectcue/privacy/">
+      <link rel="alternate" hreflang="zh-Hans" href="https://zhangjh024.github.io/selectcue/zh/privacy/">
+      <link rel="alternate" hreflang="x-default" href="https://zhangjh024.github.io/selectcue/privacy/">
+      <meta property="og:title" content="Privacy notice · SelectCue">
+      <meta property="og:description" content="How SelectCue handles selections, site access, local storage, optional online actions and removal.">
+      <meta property="og:type" content="website">
+      <meta property="og:image" content="https://zhangjh024.github.io/selectcue/assets/marquee.png">
+      <meta property="og:url" content="https://zhangjh024.github.io/selectcue/privacy/">
+      <meta property="og:image:alt" content="SelectCue text selection assistant">
+      <meta name="twitter:card" content="summary_large_image">
+      
+      <link rel="icon" href="../assets/icon-128.png">
+      <link rel="stylesheet" href="../assets/style.css">
+      
+    </head>
+    <body>
+      <a class="skip" href="#main">Skip to content</a>
+      <header class="wrap top">
+  <a class="brand" href="../" aria-label="SelectCue home"><img width="33" height="33" src="../assets/icon-128.png" alt="">SelectCue</a>
+  <nav aria-label="Main">
+    <a class="optional" href="../guide/">Try it</a>
+    <a class="optional" href="../privacy/">Privacy</a>
+    <a href="https://github.com/zhangjh024/selectcue" class="repo">GitHub <svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+    <a class="locale" hreflang="zh-CN" lang="zh-CN" href="../zh/privacy/"><svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"/><path d="M7 3.34V5a3 3 0 0 0 3 3 2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"/><path d="M11 21.95V18a2 2 0 0 0-2-2 2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"/><circle cx="12" cy="12" r="10"/></svg>简体中文</a>
+  </nav></header>
+      <main id="main" class="document"><article><h1>SelectCue privacy notice</h1>
+<p><a href="../zh/privacy/">简体中文</a> · Effective December 12, 2026 · Version 0.1.0</p>
+<p><strong>Choosing text alone sends nothing to an external service.</strong> SelectCue works without an account. The project runs no query server, telemetry, tracking pixels, advertising or data brokerage. The extension has no automatic upload of saved clips.</p>
+<h2>Your choice</h2>
+<p>On first install, Chrome opens a bundled page explaining site access. Choose <strong>Agree and enable</strong> to start. <strong>Maybe later</strong> leaves selection tools off. You can return from the extension icon. Change your mind at any time in <strong>Settings → Privacy → Withdraw site consent</strong>. That stops selection handling and clears pending session drafts. You can still manage your existing local data. A pause in the popup temporarily turns off the toolbar while keeping your choice.</p>
+<h2>What the extension uses</h2>
+<ul>
+<li><strong>Page access.</strong> A script runs on ordinary HTTP and HTTPS pages and their matching frames so it can work where you read. It asks the extension worker locally whether you enabled selection handling. Chrome supplies tab and frame metadata with messages. The activation check uses only the local approval flag. Incognito windows are disabled. Chrome protects some pages from extension access.</li>
+<li><strong>Selections.</strong> Once enabled, trusted pointer and keyboard events indicate when to show or dismiss actions. SelectCue checks the site and the top-level page against your rules. It uses the selected text, position, surrounding element type, page title and address to rank tools, place the toolbar and make source links. It recognizes patterns such as words, email addresses, identifiers, dates and measurements locally. It keeps no keystroke log, pointer trail, selection history or list of sites visited. It skips editable fields and suppresses automatic activation for some sensitive-looking strings. Detection is imperfect. Avoid selecting or sharing secrets.</li>
+<li><strong>Local tools.</strong> Translation and explanations can use bundled terms and Chrome&#39;s built-in language features. Summaries may extract sentences. Pronunciation requires a voice the browser identifies as local. Chrome may download language packs or models with your approval. The optional availability check in Settings uses only your tool and language choices. Calculations, formatting, most conversions and image rendering run locally. The extension never reads your clipboard.</li>
+<li><strong>Site boundaries.</strong> A site can already observe its own selection and some input events. The toolbar uses an isolated script and a closed shadow tree, which do not make the underlying page private. Search editing happens in an extension page. The extension does not request the Chrome history, cookies, microphone, camera or location APIs.</li>
+</ul>
+<h2>Storage and removal</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Data details"><table>
+<thead>
+<tr>
+<th>Data</th>
+<th>How it is used</th>
+<th>How long it stays</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Approval version, language, toolbar, engine, site rules, target currency and time zone</td>
+<td>Apply your choices across tabs</td>
+<td>Until changed, reset or removed. Resetting preferences does not grant or withdraw consent.</td>
+</tr>
+<tr>
+<td>Saved clips</td>
+<td><strong>Save</strong> or a confirmed JSON import adds the chosen passages, cleaned source URLs, titles, local IDs and saving times to Clips</td>
+<td>Until removed in Clips or the extension is uninstalled. Undo briefly keeps removed entries in memory.</td>
+</tr>
+<tr>
+<td>Search and card drafts</td>
+<td>Pass a query, site and search settings, or text, optional translation, source and title to an extension page through in-memory session storage</td>
+<td>Consumed once. Search drafts expire for use after one minute, cards after five. An unopened record can remain until replacement, cleanup, withdrawal or the end of the browser session. Content already shown in an editor stays there until closed.</td>
+</tr>
+<tr>
+<td>Public exchange-rate table</td>
+<td>Reuse the downloaded reference rates and date</td>
+<td>Until replaced by an explicit refresh or the extension is removed.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Moving your clips.</strong> Import reads only the JSON file you choose. It checks entries locally and shows a preview. Confirm to add missing clips with new local IDs. The file is never uploaded. Importing does not visit source links or change your settings. JSON exports are unencrypted. Only import files you trust and review links before opening them.</p>
+<p>Preferences and clips are encrypted with AES-256-GCM in extension local storage. The non-extractable key lives in the extension&#39;s IndexedDB in the <strong>same Chrome profile</strong>. The approval version and public rate table are separate. The extension does not sync data between profiles. Encryption cannot protect an unlocked browser, someone controlling the profile or compromised software. Losing the key can make clips unreadable. Export anything you need before changing profiles or uninstalling.</p>
+<p><strong>Remove local data</strong> by deleting clips in the side panel, resetting preferences in Settings and withdrawing consent. Uninstalling clears extension storage. Chrome-managed components, browsing history, open web pages, your system clipboard and files you exported are separately controlled. Copying, exporting or downloading a card writes the output you chose outside the encrypted store. A source link removes many query parameters but can retain paths, identifiers and fragments. Check both the text and the source before sending or sharing.</p>
+<h2>Online actions you choose</h2>
+<p>SelectCue shows the destination or service in the relevant controls. No online translation or definition is silently substituted after a local failure.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Data details"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Recipient and data</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Submit a search</td>
+<td>Google, Bing, DuckDuckGo, Baidu, GitHub, YouTube, Wikipedia or Google Scholar receives the original, translated or edited query you submit. A site search includes the site hostname.</td>
+</tr>
+<tr>
+<td>Preview entries or papers</td>
+<td>The English or Chinese Wikipedia API, or Crossref, receives the query. Wikipedia also receives a product name, version and project link for API identification.</td>
+</tr>
+<tr>
+<td>Request an online definition</td>
+<td>DictionaryAPI.dev receives the requested English word.</td>
+</tr>
+<tr>
+<td>Open Google Translate</td>
+<td>Google receives the selected text, target language and any source language you manually chose.</td>
+</tr>
+<tr>
+<td>Refresh rates</td>
+<td>Frankfurter receives a request for the same set of ECB reference rates for all users. The amount, selection and currency pair stay local.</td>
+</tr>
+<tr>
+<td>Open a link</td>
+<td>The chosen destination receives a normal browser navigation. This includes selected web links, source URLs, recognized references such as DOI or RFC links, and help or project pages.</td>
+</tr>
+</tbody></table></div>
+<p>The <a href="https://github.com/zhangjh024/selectcue/blob/main/src/background/online.ts">background lookups</a> use HTTPS, omit credentials and referrers, reject redirects and do not request browser caching. Network services see connection metadata such as an IP address. New web tabs use your normal browser cookies and history settings. URLs may contain the query. Links you select can lead to unsecured HTTP pages. Each provider controls its own handling and retention of requests. SelectCue has no access to those records.</p>
+<h2>Limited Use and support</h2>
+<p>SelectCue&#39;s use and transfer of information received from Google APIs adheres to the <a href="https://developer.chrome.com/docs/webstore/program-policies/policies">Chrome Web Store User Data Policy</a>, including the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Limited Use requirements</a>. The project uses information only for the selection actions and controls described here. It does not sell data, use it for advertising, use it to assess creditworthiness or provide it to lenders. The maintainers receive no copies of your selections through the extension.</p>
+<p>Material changes to handling will be disclosed before they take effect. Ask general questions in <a href="https://github.com/zhangjh024/selectcue/issues">GitHub Issues</a>. Keep private text, URLs and identifying details out of public reports. For a sensitive defect, follow the <a href="https://github.com/zhangjh024/selectcue/blob/main/SECURITY.md">private reporting instructions</a>.</p>
+<h2>Visiting this website</h2>
+<p>This site includes no analytics, tracking pixels or third-party fonts. <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">GitHub Pages</a> hosts these pages. GitHub logs and stores visitors&#39; IP addresses for security. You can read the site without installing the extension.</p>
+</article>
+      <a class="textLink" href="../">Back to SelectCue <svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></main>
+      <footer class="wrap bottom">
+    <a class="brand" href="../" aria-label="SelectCue home"><img width="33" height="33" src="../assets/icon-128.png" alt="">SelectCue</a>
+    <nav aria-label="Project">
+      <a href="../#install">Install</a>
+      <a href="../guide/">Guide</a>
+      <a href="../privacy/">Privacy</a>
+      <a href="https://github.com/zhangjh024/selectcue/issues">Support <svg class="icon " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+      <a href="../licenses.txt">Licenses</a>
+    </nav></footer>
+    </body>
+  </html>

@@ -1,0 +1,41 @@
+/* Keep the extension's standalone screenshot fixtures free of site navigation. */
+body {
+  align-content: center;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 0 12px 24px;
+  font:
+    520 14px/1.55 system-ui,
+    sans-serif;
+}
+footer a {
+  color: #3e5044;
+  text-underline-offset: 4px;
+}
+footer a:first-child {
+  font-weight: 680;
+}
+footer a:focus-visible {
+  outline: 2px solid #456427;
+  outline-offset: 3px;
+}
+.caption {
+  margin: 0 -30px -30px;
+  padding: 50px 30px 30px;
+  background: linear-gradient(transparent, #0c252abf);
+}
+@media (max-width: 800px) {
+  .caption {
+    margin: 0 -20px -20px;
+    padding: 40px 20px 20px;
+  }
+  footer {
+    gap: 6px 13px;
+    font-size: 13px;
+  }
+}

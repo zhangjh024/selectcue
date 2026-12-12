@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Fieldnotes · A SelectCue practice page</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="reading.css" />
+    <script src="reading.js" type="module"></script>
+  <link rel="stylesheet" href="site.css"><meta name="robots" content="noindex,follow"></head>
+  <body>
+    <main>
+      <aside aria-label="Fieldnotes cover" data-selectcue-ignore>
+        <canvas
+          width="1080"
+          height="1875"
+          role="img"
+          aria-label="A boat crossing a mountain lake"
+        ></canvas>
+        <div class="cover">
+          <div class="name">
+            <svg
+              viewBox="0 0 36 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 16a14 14 0 1 1 28 0M9 16a9 9 0 1 1 18 0M14 16a4 4 0 1 1 8 0M1 19h34M5 23h26"
+              />
+            </svg>
+            Fieldnotes
+          </div>
+          <div class="caption"><span id="issue"></span><span id="place"></span></div>
+        </div>
+      </aside>
+      <article>
+        <nav aria-label="Articles" data-selectcue-ignore>
+          <span id="category"></span><i></i>
+          <a id="prev" href="?p=3" aria-label="Previous article"
+            ><svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true"
+            >
+              <path d="M12 4l-6 6 6 6" /></svg
+          ></a>
+          <span id="page"></span>
+          <a id="next" href="?p=2" aria-label="Next article"
+            ><svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true"
+            >
+              <path d="M8 4l6 6-6 6" /></svg
+          ></a>
+        </nav>
+        <h1></h1>
+        <div id="prose"></div>
+      </article>
+    </main>
+    <footer>
+      <a href="../">SelectCue</a>
+      <a href="../guide/">Reading guide</a>
+      <a lang="zh-CN" href="../zh/guide/">使用指南</a>
+      <a href="../privacy/">Privacy</a>
+    </footer>
+  </body>
+</html>
