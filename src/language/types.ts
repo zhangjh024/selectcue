@@ -1,0 +1,32 @@
+export type LanguageAction = 'translate' | 'define' | 'speak' | 'explain' | 'summarize'
+
+export interface LanguageOptions {
+  locale: 'en' | 'zh-CN'
+  /** BCP 47 tag. Omission and "auto" let SelectCue choose. */
+  source?: string
+  target?: string
+  /** Optional pre-fetched list from chrome.i18n.getAcceptLanguages(). */
+  preferredLanguages?: readonly string[]
+  /** Set only on an explicit, user-activated retry after status "download". */
+  allowDownload?: boolean
+  signal?: AbortSignal
+  onProgress?: (fraction: number) => void
+}
+
+export type LanguageProvider =
+  'translator' | 'dictionary' | 'speech' | 'language-model' | 'summarizer' | 'extractive' | 'local'
+export type LanguageStatus = 'ok' | 'download' | 'unsupported' | 'busy' | 'error' | 'aborted'
+
+export interface LanguageResult {
+  status: LanguageStatus
+  provider: LanguageProvider
+  /** Plain text only. For "download", this can already contain an offline excerpt. */
+  text: string
+  note?: string
+  source: string
+  target?: string
+}
+
+export function message(options: LanguageOptions, english: string, chinese: string) {
+  return options.locale === 'zh-CN' ? chinese : english
+}
