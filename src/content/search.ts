@@ -90,7 +90,7 @@ export function search(ui: Surface, mode: 'search' | 'sources', translated = fal
                 '点预览会将搜索词发送给所选服务。',
               )
     showPrimary(q)
-    ui.schedule()
+    if (form.isConnected) ui.updatePosition()
   }
   async function showResults(provider: Provider) {
     const token = ++sequence
@@ -203,6 +203,8 @@ export function search(ui: Surface, mode: 'search' | 'sources', translated = fal
   })
 
   scope.addEventListener('change', update)
-  ui.draw(ui.header(heading), source, form, choices, site, details, previewNote, results)
+  // A primary link can add a full row. Measure it before the very first
+  // placement so a press cannot land on a control that moved underneath it.
   update()
+  ui.draw(ui.header(heading), source, form, choices, site, details, previewNote, results)
 }

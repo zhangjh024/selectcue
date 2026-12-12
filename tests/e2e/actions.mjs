@@ -66,7 +66,27 @@ export async function run({
   log('Dictionary, local translation, translated/original, engine and site search')
   const r = await bar(p, '#sample', 'RFC 9110')
   assert.equal((await r.inspect()).actions[0], 'open')
+  await p.evaluate(() => {
+    const host = document.querySelector('[data-selectcue]')
+    const placements = new Set()
+    const observer = new MutationObserver(() =>
+      placements.add(host.style.getPropertyValue('--cue-y')),
+    )
+    observer.observe(host, { attributes: true, attributeFilter: ['style'] })
+    window.endObservation = () => {
+      observer.disconnect()
+      return [...placements]
+    }
+  })
   await r.action('sources')
+  const positions = await p.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    return window.endObservation()
+  })
+  assert.ok(
+    positions.length <= 1,
+    'The first source link jumped after initial placement ' + positions,
+  )
   assert.equal((await r.inspect('a.block')).href, 'https://www.rfc-editor.org/rfc/rfc9110.html')
   await dismiss(p, r)
   log('Primary-source resolution for an RFC without navigation')
