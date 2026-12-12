@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Editing and embedded content</title>
+    <style>
+      body {
+        margin: 25px 40px;
+        font: 20px/1.45 system-ui;
+      }
+      p,
+      div,
+      dialog,
+      section {
+        margin: 8px 0;
+      }
+      dialog {
+        width: min(560px, 80vw);
+        height: 390px;
+        margin: auto;
+      }
+      iframe {
+        display: block;
+        width: 650px;
+        height: 320px;
+        border: 2px solid #bbb;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="ordinary">A passage outside an editor</p>
+    <div id="field" contenteditable="true">An editor field</div>
+    <div id="role" role="textbox" tabindex="0">Another editor</div>
+    <input id="pass" type="password" value="example" autocomplete="off" />
+    <textarea id="text">Selection in a form</textarea>
+    <p id="start">Start paragraph</p>
+    <p id="skip" data-selectcue-ignore>Excluded text</p>
+    <p id="end">End paragraph</p>
+    <section class="cm-editor"><span id="ide">Editor code</span></section>
+    <div id="shadow"></div>
+    <div class="sensitive">password: demo</div>
+    <div id="frame"></div>
+    <dialog id="modal">
+      <p id="dialogText">Inside a native dialog</p>
+      <button>Page action</button>
+    </dialog>
+    <script>
+      const shadow = document.querySelector('#shadow').attachShadow({ mode: 'open' })
+      const nested = document.createElement('span')
+      nested.id = 'nested'
+      nested.textContent = 'Shadow passage'
+      shadow.append(nested)
+      window.pageClicks = 0
+      document.querySelector('dialog').addEventListener('click', () => window.pageClicks++)
+    </script>
+  </body>
+</html>

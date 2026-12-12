@@ -21,6 +21,9 @@ function chunk(name, data) {
   return Buffer.concat([uint32(data.length), body, uint32(crc32(body))])
 }
 export function iconPng(size) {
+  // The 128 px Web Store icon has a 96 px square mark and a clear border.
+  const inset = size === 128 ? 16 : 0
+  const span = size - 2 * inset
   const width = size * 4 + 1,
     bytes = Buffer.alloc(width * size),
     samples = 8
@@ -33,8 +36,8 @@ export function iconPng(size) {
       for (let v = 0; v < samples; v++)
         for (let u = 0; u < samples; u++) {
           const rgb = sample(
-            (36 * (x + (u + 0.5) / samples)) / size,
-            (36 * (y + (v + 0.5) / samples)) / size,
+            (36 * (x - inset + (u + 0.5) / samples)) / span,
+            (36 * (y - inset + (v + 0.5) / samples)) / span,
           )
           if (rgb) {
             r += rgb[0]

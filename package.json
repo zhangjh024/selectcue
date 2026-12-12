@@ -13,6 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/unit/*.test.ts",
     "test:chrome": "npm run build && node tests/e2e/chrome.mjs",
+    "test:sites": "npm run build && node tests/e2e/web.mjs",
+    "test:services": "npm run build && node tests/e2e/services.mjs",
     "check": "npm run typecheck && npm test && npm run build",
     "zip": "npm run check && node scripts/pack.mjs",
     "format": "prettier --write .",

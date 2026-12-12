@@ -15,7 +15,8 @@ export async function fixture() {
       return
     }
     try {
-      const source = await readFile(new URL('../fixtures/' + name, import.meta.url))
+      const file = name === 'no-clipboard.html' ? 'article.html' : name
+      const source = await readFile(new URL('../fixtures/' + file, import.meta.url))
       const type = {
         html: 'text/html',
         xml: 'application/xml',
@@ -24,6 +25,7 @@ export async function fixture() {
       }[name.split('.').at(-1)]
       res.setHeader('Content-Type', type + '; charset=utf-8')
       res.setHeader('Cache-Control', 'no-store')
+      if (name === 'no-clipboard.html') res.setHeader('Permissions-Policy', 'clipboard-write=()')
       if (name === 'strict.html')
         res.setHeader(
           'Content-Security-Policy',
@@ -47,6 +49,7 @@ export async function launch(dir = process.env.EXTENSION_DIR || 'dist') {
       : { channel: 'chrome' }),
     pipe: true,
     enableExtensions: true,
+    protocolTimeout: 30_000,
     headless: process.env.HEADED !== '1',
     defaultViewport: { width: 1280, height: 800, deviceScaleFactor: 1 },
     args: ['--no-first-run', '--no-default-browser-check', '--lang=en-US'],
@@ -120,12 +123,19 @@ export async function surface(page, frame = page.mainFrame()) {
   const { node } = await cdp.send('DOM.describeNode', { backendNodeId: id, depth: 1, pierce: true })
   const shadow = node.shadowRoots.find((x) => x.shadowRootType === 'closed')
   const { object } = await cdp.send('DOM.resolveNode', { backendNodeId: shadow.backendNodeId })
-  // Read our own closed root via DevTools. All activations use Chrome input.
+  // Read only our own closed root via DevTools. Clicks and key presses use Chrome input.
+  async function focus(selector) {
+    await cdp.send('Runtime.callFunctionOn', {
+      objectId: object.objectId,
+      functionDeclaration: 'function(s) {this.querySelector(s).focus()}',
+      arguments: [{ value: selector }],
+    })
+  }
   async function inspect(selector = '.surface') {
     const response = await cdp.send('Runtime.callFunctionOn', {
       objectId: object.objectId,
       functionDeclaration:
-        'function(s){const n=this.querySelector(s);if(!n)return null;const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,text:n.innerText||n.textContent,value:n.value,scrollWidth:n.scrollWidth,clientWidth:n.clientWidth,actions:Array.from(this.querySelectorAll(".bar button"),b=>b.dataset.cue),active:this.activeElement?.dataset.cue,focus:this.activeElement?.tagName}}',
+        'function(s){const n=this.querySelector(s);if(!n)return null;const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,text:n.innerText||n.textContent,value:n.value,href:n.href,theme:n.dataset.theme,pressed:n.getAttribute("aria-pressed"),checked:n.checked,disabled:n.disabled,scrollWidth:n.scrollWidth,clientWidth:n.clientWidth,actions:Array.from(this.querySelectorAll(".bar button"),b=>b.dataset.cue),active:this.activeElement?.dataset.cue,focus:this.activeElement?.tagName}}',
       arguments: [{ value: selector }],
       returnByValue: true,
     })
@@ -148,7 +158,7 @@ export async function surface(page, frame = page.mainFrame()) {
     await page.mouse.click(ox + r.x + r.width / 2, oy + r.y + r.height / 2)
   }
   const action = async (name) => click('[data-cue="' + name + '"]')
-  return { inspect, click, action, detach: () => cdp.detach() }
+  return { inspect, click, action, focus, detach: () => cdp.detach() }
 }
 export async function shot(p, name) {
   await delay(230)

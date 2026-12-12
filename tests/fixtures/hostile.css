@@ -1,0 +1,36 @@
+html {
+  font-size: 42px;
+}
+body {
+  margin: 20px 12px;
+  font: 18px/1.5 sans-serif;
+}
+main {
+  max-width: 760px;
+  margin: auto;
+}
+.scroll {
+  overflow: auto;
+  height: 430px;
+  border: 1px solid teal;
+  padding: 8px;
+}
+p {
+  padding: 2px;
+}
+.space {
+  margin-top: 130vh;
+}
+div[popover] {
+  transform: scale(0) !important;
+  color: red !important;
+  pointer-events: none !important;
+}
+button,
+svg,
+input {
+  display: none !important;
+}
+* {
+  letter-spacing: 1px;
+}
