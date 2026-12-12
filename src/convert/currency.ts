@@ -1,4 +1,4 @@
-import { compact, decimal, numericText, valueText } from './numbers.ts'
+import { amountText, compact, decimal } from './numbers.ts'
 import type { Conversion, ConversionOptions, RateTable } from './types.ts'
 
 // EUR plus the ECB's published euro reference currencies. Do not silently
@@ -121,7 +121,7 @@ function pair(input: CurrencyInput, target?: string, source?: string) {
 
 function selection(text: string) {
   if (text.length > 192 || /[\n\r]/.test(text.trim())) return null
-  return parseCurrency(valueText(numericText(text.trim())))
+  return parseCurrency(amountText(text.trim()))
 }
 
 /** Empty for explicit, invalid or unambiguous inputs. */

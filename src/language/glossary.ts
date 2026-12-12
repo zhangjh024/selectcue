@@ -1,3 +1,5 @@
+import { lookupText } from './dictionary.ts'
+
 // Short, original reading aids for common terms. Exact matches only.
 // Translations and definitions are authored for this project.
 export type GlossaryTerm = [
@@ -259,12 +261,7 @@ type Match = { term: GlossaryTerm; language: 'en' | 'es' | 'zh' }
 
 export function glossaryEntry(text: string): Match | undefined {
   if (text.length > 100) return
-  const value = text
-    .trim()
-    .normalize('NFC')
-    .replace(/^[¡¿]+|[.!?。！？]+$/gu, '')
-    .replace(/\s+/gu, ' ')
-    .toLowerCase()
+  const value = lookupText(text).replace(/\s+/gu, ' ').toLowerCase()
   for (const term of terms) {
     const [english, chinese, spanish] = term
     if (english.toLowerCase().split('|').includes(value)) return { term, language: 'en' }

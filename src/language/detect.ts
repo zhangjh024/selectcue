@@ -55,6 +55,10 @@ function latin(text: string): string {
   const words = text.toLowerCase().match(/\p{Script=Latin}+(?:['’]\p{Script=Latin}+)*/gu)
   if (!words?.length) return 'und'
   if (/[¿¡]/u.test(text)) return 'es'
+  // These isolated English words also match another language's article,
+  // verb or suffix. Let the surrounding words vote as usual in a phrase.
+  if (words.length === 1 && /^(?:come|comment|den|die|kitchen|met|per|tag|van)$/.test(words[0]))
+    return 'en'
   if (words.length < 5) {
     if (/[ñ]/iu.test(text)) return 'es'
     if (/[ßẞ]/u.test(text)) return 'de'
@@ -102,7 +106,12 @@ export function detectLanguage(text: string): string {
   }
   if ((sample.match(/\p{Script=Latin}/gu)?.length ?? 0) * 2 > letters) return latin(sample)
   if (/\p{Script=Cyrillic}/u.test(sample)) return /[ґєїі]/iu.test(sample) ? 'uk' : 'ru'
-  if (/\p{Script=Arabic}/u.test(sample)) return /[گچژپ]/u.test(sample) ? 'fa' : 'ar'
+  if (/\p{Script=Arabic}/u.test(sample)) {
+    // Urdu shares Persian letters. Check its more distinctive forms first.
+    if (/[ٹڈڑںھہۓے]/u.test(sample)) return 'ur'
+    if (/[گچژپکی]/u.test(sample)) return 'fa'
+    return 'ar'
+  }
   if (/\p{Script=Hebrew}/u.test(sample)) return 'he'
   if (/\p{Script=Greek}/u.test(sample)) return 'el'
   if (/\p{Script=Devanagari}/u.test(sample)) return 'hi'

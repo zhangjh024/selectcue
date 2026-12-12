@@ -8,6 +8,26 @@ export interface DictionaryEntry {
   licenseUrl: string
 }
 
+const quotes: Record<string, string> = {
+  '“': '”',
+  '‘': '’',
+  '"': '"',
+  "'": "'",
+  '«': '»',
+  '‹': '›',
+  '「': '」',
+  '『': '』',
+}
+
+/** A lexical lookup key only. The excerpt remains literal for copy and search. */
+export function lookupText(selection: string) {
+  const trailing = /[.,;!?。，；！？、]+$/u
+  let text = selection.trim().normalize('NFC').replace(trailing, '')
+  const end = quotes[text[0]]
+  if (end && text.endsWith(end)) text = text.slice(1, -1).trim().replace(trailing, '')
+  return text.replace(/^[¡¿]+/u, '').replace(/[‐‑]/gu, '-')
+}
+
 function dictionaryWord(input: string) {
   if (input.length > 80) return null
   const word = input.trim().normalize('NFC').replaceAll('’', "'").toLowerCase()
@@ -16,9 +36,15 @@ function dictionaryWord(input: string) {
     : null
 }
 
+// Allow surrounding prose on selections only. Provider names and Wiktionary
+// paths must still match a single word without any extra punctuation.
+function selectedWord(input: string) {
+  return input.length > 80 ? null : dictionaryWord(lookupText(input))
+}
+
 /** No network access. The background script must obtain a separate explicit user action. */
 export function dictionaryUrl(input: string): string | null {
-  const word = dictionaryWord(input)
+  const word = selectedWord(input)
   if (!word) return null
   return 'https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word)
 }
@@ -58,7 +84,7 @@ function parseMeanings(meanings: unknown[]): string {
  * from the requested word and an allowlisted license. Ignore media and HTML.
  */
 export function parseDictionary(data: unknown, word: string): DictionaryEntry | null {
-  const key = dictionaryWord(word)
+  const key = selectedWord(word)
   if (!key || !Array.isArray(data)) return null
   for (const entry of data.slice(0, 5)) {
     if (

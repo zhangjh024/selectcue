@@ -1,5 +1,6 @@
 import { type Engine, type Locale, normalizeHost } from '../core/settings.ts'
 import { MAX_QUERY, webURL } from '../core/text.ts'
+import { numericText } from '../convert/numbers.ts'
 const configs: Record<Engine, [string, string]> = {
   Google: ['https://www.google.com/search', 'q'],
   Bing: ['https://www.bing.com/search', 'q'],
@@ -21,20 +22,33 @@ export function queryURL(engine: Engine, raw: string, locale: Locale, site?: str
   u.searchParams.set(param, (site ? 'site:' + site + ' ' : '') + text)
   return u.href
 }
-export function translateURL(text: string, target: string) {
-  if (!text.trim() || text.length > MAX_QUERY || !/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(target))
-    return null
+const languageTag = /^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/
+function translationCode(language: string) {
+  return language === 'zh' ? 'zh-CN' : language === 'zh-Hant' ? 'zh-TW' : language
+}
+export function translateURL(text: string, target: string, source = 'auto') {
+  if (!text.trim() || text.length > MAX_QUERY || !languageTag.test(target)) return null
   const u = new URL('https://translate.google.com/')
-  u.searchParams.set('sl', 'auto')
-  u.searchParams.set('tl', target === 'zh' ? 'zh-CN' : target === 'zh-Hant' ? 'zh-TW' : target)
+  u.searchParams.set(
+    'sl',
+    source !== 'und' && languageTag.test(source) ? translationCode(source) : 'auto',
+  )
+  u.searchParams.set('tl', translationCode(target))
   u.searchParams.set('text', text)
   u.searchParams.set('op', 'translate')
   return u.href
 }
 function unwrap(raw: string) {
-  const text = raw.trim().replace(/[。！？、，；]+$/u, '')
+  const trimmed = raw.trim()
+  // Walk back once, even on selections with long runs of punctuation.
+  let end = trimmed.length
+  while (end && /[。！？、，；]/u.test(trimmed[end - 1])) end--
+  const text = trimmed.slice(0, end)
+  // Sentence punctuation after a complete wrapper is outside the URL.
+  // Preserve the same character when it belongs to an unwrapped URL.
+  const wrapped = text.replace(/[.,;:!?]$/, '')
   for (const [open, close] of ['()', '（）', '[]', '【】', '<>', '《》', '“”', '‘’', '""']) {
-    if (text.startsWith(open) && text.endsWith(close)) return text.slice(1, -1).trim()
+    if (wrapped.startsWith(open) && wrapped.endsWith(close)) return wrapped.slice(1, -1).trim()
   }
   return text
 }
@@ -49,7 +63,18 @@ export function primary(text: string): string | null {
     /^(?:doi(?:[:：]\s*|\s+)|https?:\/\/(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/[-._;()/:a-z0-9]+)$/i.exec(
       v,
     )
-  if (doi) return 'https://doi.org/' + doi[1]
+  if (doi) {
+    let id = doi[1]
+    // In prose a selection can include a closing parenthesis but omit the
+    // opening one. Keep balanced DOI suffixes and literal URLs untouched.
+    if (/^(?:doi|10\.)/i.test(raw) && id.endsWith(')')) {
+      const excess = id.split(')').length - id.split('(').length
+      let end = id.length
+      while (id[end - 1] === ')' && id.length - end < excess) end--
+      id = id.slice(0, end)
+    }
+    return id.indexOf('/') < id.length - 1 ? 'https://doi.org/' + id : null
+  }
   const arxiv =
     /^(?:arxiv(?:[:：]\s*|\s+)|https?:\/\/arxiv\.org\/(?:abs|pdf)\/)((\d{2}(?:0[1-9]|1[0-2]))\.(\d{4,5})(?:v[1-9]\d*)?)(?:\.pdf)?(?:\s+\[[\w.-]{1,24}\])?$/i.exec(
       v,
@@ -60,9 +85,11 @@ export function primary(text: string): string | null {
     if (month >= '0704' && serial.length === (month < '1501' ? 4 : 5) && Number(serial))
       return 'https://arxiv.org/abs/' + identifier
   }
-  const rfc = /^RFC[\s-]?([1-9]\d{0,4})$/i.exec(v)
+  // Fold typography only for fixed labels and decimal identifiers.
+  const identifier = numericText(v)
+  const rfc = /^RFC(?:: ?|[ ‐‑–-])?([1-9]\d{0,4})$/i.exec(identifier)
   if (rfc) return 'https://www.rfc-editor.org/rfc/rfc' + rfc[1] + '.html'
-  const pmid = /^PMID(?:[:：]\s*|\s+)([1-9]\d{0,9})$/i.exec(v)
+  const pmid = /^PMID(?:: ?| )([1-9]\d{0,9})$/i.exec(identifier)
   if (pmid) return 'https://pubmed.ncbi.nlm.nih.gov/' + pmid[1] + '/'
   return null
 }
