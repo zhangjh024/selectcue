@@ -31,7 +31,11 @@ export async function loadClips(): Promise<Clip[]> {
   const { clips } = await chrome.storage.local.get('clips')
   if (!Array.isArray(clips)) return []
   return clips.filter(
-    (c): c is Clip => typeof c?.id === 'string' && Number.isFinite(c.created) && validExcerpt(c),
+    (c): c is Clip =>
+      typeof c?.id === 'string' &&
+      Number.isFinite(c.created) &&
+      Number.isFinite(new Date(c.created).getTime()) &&
+      validExcerpt(c),
   )
 }
 function checked(c: Excerpt) {

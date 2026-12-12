@@ -8,13 +8,25 @@ snack.setAttribute('role', 'status')
 snack.setAttribute('aria-live', 'polite')
 document.body.append(snack)
 let timer = 0
-export function notice(text: string, action?: HTMLButtonElement, error = false) {
+export function notice(
+  text: string,
+  action?: HTMLButtonElement,
+  error = false,
+  restoreFocus?: () => void,
+) {
   clearTimeout(timer)
   snack.replaceChildren()
   if (!error) snack.append(icon(Check))
   snack.append(el('span', '', text))
   if (action) snack.append(action)
-  timer = window.setTimeout(() => snack.replaceChildren(), action ? 6500 : 2450)
+  timer = window.setTimeout(
+    () => {
+      const focused = action === document.activeElement
+      snack.replaceChildren()
+      if (focused) restoreFocus?.()
+    },
+    action ? 6500 : 2450,
+  )
 }
 export function brand() {
   const logo = el('img')

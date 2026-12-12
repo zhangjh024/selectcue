@@ -53,7 +53,9 @@ async function handle(m: Message, sender: Sender): Promise<Result<Kind>> {
       fallback = true
     }
     if (!(await preferences(host, sender))) throw new CueError('disabled')
-    const key = 'query-' + tab.windowId
+    // A fallback tab consumes only its own draft. Existing panel tabs must
+    // never pick up a later query or observe another window's selection.
+    const key = fallback ? 'edit-' + crypto.randomUUID() : 'query-' + tab.windowId
     await chrome.storage.session.set({
       [key]: {
         query: draft.query,
@@ -63,11 +65,17 @@ async function handle(m: Message, sender: Sender): Promise<Result<Kind>> {
         created: Date.now(),
       },
     })
-    if (fallback)
-      await chrome.tabs.create({
-        windowId: tab.windowId,
-        url: chrome.runtime.getURL('panel.html') + '#edit',
-      })
+    if (fallback) {
+      try {
+        await chrome.tabs.create({
+          windowId: tab.windowId,
+          url: chrome.runtime.getURL('panel.html') + '#' + key,
+        })
+      } catch (e) {
+        await chrome.storage.session.remove(key)
+        throw e
+      }
+    }
     return null
   }
   if (

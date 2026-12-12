@@ -51,6 +51,7 @@ async function main() {
   let clips: Clip[] = []
   let visible: Clip[] = []
   let marked = new Set<string>()
+  const expanded = new Set<string>()
   let recentlyRemoved: Clip[] = []
   let forgetTimer = 0
   let batch: Format = 'markdown'
@@ -134,14 +135,14 @@ async function main() {
     )
     const clear = button(
       t('Delete selected', '删除选中片段'),
-      () => {
+      (e) => {
         const ids = [...marked]
-        if (ids.length < 2) return void remove(ids)
+        if (ids.length < 2) return void remove(ids, e.detail === 0)
         const confirm = button(
           t('Remove', '移除') + ' · ' + ids.length,
-          () => {
+          (event) => {
             d.close()
-            void remove(ids)
+            void remove(ids, event.detail === 0)
           },
           Trash2,
           'danger soft',
@@ -210,8 +211,17 @@ async function main() {
   function fail() {
     notice(t('Could not complete that action.', '操作失败，请稍后重试。'), undefined, true)
   }
-  async function remove(ids: string[]) {
+  function focusRow(index: number) {
+    const rows = body.querySelectorAll<HTMLElement>('article input')
+    const target =
+      rows[Math.min(Math.max(index, 0), rows.length - 1)] ??
+      toolbar.querySelector<HTMLElement>('button')
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'nearest' })
+  }
+  async function remove(ids: string[], keyboard = false) {
     if (!ids.length) return
+    const index = visible.findIndex((c) => c.id === ids[0])
     try {
       const gone = await deleteClips(ids)
       if (!gone.length) return
@@ -220,19 +230,28 @@ async function main() {
       forgetTimer = window.setTimeout(() => {
         recentlyRemoved = []
       }, 6500)
-      const undo = button(t('Undo', '撤销'), async () => {
+      const undo = button(t('Undo', '撤销'), async (e) => {
         undo.disabled = true
         const batch = recentlyRemoved
         recentlyRemoved = []
         clearTimeout(forgetTimer)
         try {
           await restoreClips(batch)
-          if (!recentlyRemoved.length) notice(t('Restored', '已恢复'))
+          if (!recentlyRemoved.length) {
+            notice(t('Restored', '已恢复'))
+            if (e.detail === 0) {
+              await refresh()
+              focusRow(visible.findIndex((c) => c.id === ids[0]))
+            }
+          }
         } catch {
           fail()
         }
       })
-      notice(recentlyRemoved.length + t(' removed', ' 条已移除'), undo)
+      notice(recentlyRemoved.length + t(' removed', ' 条已移除'), undo, false, () =>
+        focusRow(index),
+      )
+      if (keyboard) undo.focus({ preventScroll: true })
     } catch {
       fail()
     }
@@ -250,10 +269,11 @@ async function main() {
       .join('\n')
       .replace(/[\ud800-\udbff]$/u, '')
     const preview = first.length === c.text.length ? first : first + '…'
-    const quote = el('p', 'quote', preview)
+    const quote = el('p', 'quote', expanded.has(c.id) ? c.text : preview)
     quote.dir = 'auto'
     const top = el('label', 'top', check, quote)
     const node = el('article', 'paper clip' + (selected ? ' chosen' : ''), top)
+    node.dataset.clip = c.id
     check.addEventListener('change', () => {
       if (check.checked) marked.add(c.id)
       else marked.delete(c.id)
@@ -261,19 +281,21 @@ async function main() {
       refreshControls()
     })
     if (first.length < c.text.length) {
-      let expanded = false
+      const label = () =>
+        expanded.has(c.id) ? t('Show less', '收起') : t('Show full text', '完整内容')
       const expand = button(
-        t('Show full text', '完整内容'),
+        label(),
         () => {
-          expanded = !expanded
-          quote.textContent = expanded ? c.text : preview
-          expand.textContent = expanded ? t('Show less', '收起') : t('Show full text', '完整内容')
-          expand.setAttribute('aria-expanded', String(expanded))
+          if (expanded.has(c.id)) expanded.delete(c.id)
+          else expanded.add(c.id)
+          quote.textContent = expanded.has(c.id) ? c.text : preview
+          expand.textContent = label()
+          expand.setAttribute('aria-expanded', String(expanded.has(c.id)))
         },
         undefined,
         'readmore olive',
       )
-      expand.setAttribute('aria-expanded', 'false')
+      expand.setAttribute('aria-expanded', String(expanded.has(c.id)))
       node.append(expand)
     }
     const host = new URL(c.url).hostname
@@ -295,7 +317,7 @@ async function main() {
     )
     const trash = button(
       t('Remove', '移除'),
-      () => void remove([c.id]),
+      (e) => void remove([c.id], e.detail === 0),
       Trash2,
       'square quiet',
       true,
@@ -321,6 +343,12 @@ async function main() {
   }
   function renderList(keep = false) {
     const saved = body.scrollTop
+    const active = document.activeElement
+    const previous = active?.closest('article')
+    const current = previous?.dataset.clip
+    const order = previous
+      ? Array.from(previous.querySelectorAll('input,a,button')).indexOf(active!)
+      : -1
     const q = query.value.toLocaleLowerCase().trim()
     visible = clips.filter(
       (c) => !q || [c.text, c.url, c.title].some((s) => s.toLocaleLowerCase().includes(q)),
@@ -375,8 +403,10 @@ async function main() {
           button(
             t('Show more', '加载更多'),
             () => {
+              const first = shown
               shown += 30
               renderList(true)
+              focusRow(first)
             },
             undefined,
             'more soft',
@@ -384,6 +414,12 @@ async function main() {
         )
     }
     body.scrollTop = keep ? saved : 0
+    if (current && order >= 0) {
+      const row = Array.from(body.querySelectorAll('article')).find(
+        (x) => x.dataset.clip === current,
+      )
+      row?.querySelectorAll<HTMLElement>('input,a,button')[order]?.focus({ preventScroll: true })
+    }
   }
   async function refresh() {
     const key = ++revision
@@ -391,7 +427,7 @@ async function main() {
     if (key !== revision) return
     clips = latest
     const ids = new Set(clips.map((x) => x.id))
-    marked = new Set([...marked].filter((id) => ids.has(id)))
+    for (const id of expanded) if (!ids.has(id)) expanded.delete(id)
     if (!clips.length) query.value = ''
     renderList(true)
   }

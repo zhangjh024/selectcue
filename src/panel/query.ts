@@ -30,7 +30,7 @@ async function compose(draft: QueryDraft) {
   )
   const engine = select(
     t('Search engine', '搜索引擎'),
-    engines.map((v) => option(v, v)),
+    engines.map((v) => option(v, v === 'Baidu' ? t('Baidu', '百度') : v)),
     draft.engine,
     async (v) => {
       draft.engine = v as Engine
@@ -48,7 +48,12 @@ async function compose(draft: QueryDraft) {
   results.setAttribute('aria-live', 'polite')
   const note = el('p', 'small')
   const wiki = button(t('Wikipedia', '维基百科'), () => void lookup('wiki'), BookOpen, 'soft')
-  const papers = button(t('Crossref', '论文'), () => void lookup('papers'), FileSearch, 'soft')
+  const papers = button(
+    t('Crossref', 'Crossref 论文'),
+    () => void lookup('papers'),
+    FileSearch,
+    'soft',
+  )
   const form = el(
     'form',
     'edit-query',
@@ -133,9 +138,10 @@ async function compose(draft: QueryDraft) {
 
 export async function listenForEdits() {
   const tab = await chrome.tabs.getCurrent()
-  if (tab && location.hash !== '#edit') return
-  const win = await chrome.windows.getCurrent()
-  const key = 'query-' + win.id
+  const fallback = location.hash.slice(1)
+  if (tab && !/^edit-[a-f0-9-]{36}$/.test(fallback)) return
+  const key = tab ? fallback : 'query-' + (await chrome.windows.getCurrent()).id
+  if (tab) history.replaceState(null, '', location.pathname)
   let active: HTMLDialogElement | undefined
   async function take() {
     try {
@@ -156,8 +162,9 @@ export async function listenForEdits() {
       )
     }
   }
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'session' && changes[key]?.newValue) void take()
-  })
+  if (!tab)
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'session' && changes[key]?.newValue) void take()
+    })
   await take()
 }
