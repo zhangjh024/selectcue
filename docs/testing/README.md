@@ -54,13 +54,19 @@ Google Chrome 159.0.8154.59 and Chrome for Testing 150.0.7871.24 on macOS were u
 - Tested 4 templates by 3 aspect ratios. Compared actual PNG downloads with the latest canvas, including turning off source attribution just before export. Long text, combining characters and joined emoji have focused tests.
 - Verified eight search destinations, a translated site search, a direct RFC and a side-panel search containing `#`, `+` and `&`. The offline cases verify generated requests and target tabs. They do not measure the relevance or availability of external search results.
 
+### International text layout
+
+A separate 55-case Chrome 159 pass used synthetic pages with vertical writing, mixed LTR and RTL text, combining marks, joined emoji and long selections. All 55 search views matched what Chrome selected. In three cases the browser selection did not exactly match the intended pointer endpoints. The initial bar avoided the selected text in all 55 cases. The bar and expanded search view remained inside the viewport. In one 390 × 800 window, a tall Japanese selection left no room alongside it. The expanded view overlapped about 12% of its area. Escape returns to the smaller toolbar.
+
 ### Additional desktop versions
 
 In isolated GitHub runners, [Chrome for Testing 120.0.6099.109](https://github.com/zhangjh024/selectcue/actions/runs/48986683537) passed the targeted minimum-version suite on Ubuntu. The older binary could not start on the test Mac. [Google Chrome 158.0.8127.88](https://github.com/zhangjh024/selectcue/actions/runs/48986680257) on Ubuntu also verified actual clipboard writes. The test clicks first and grants the test page read access afterwards. It checks the selected string, combined clips in list order, and all pixels of the copied image against the current canvas. The extension asks for no clipboard permission.
 
 ### Public pages
 
-A signed-out Chrome 159 run of the [site script](../../tests/e2e/web.mjs) checked the selected text, toolbar size and placement, search view, dismissal and extension errors. The sample included English Wikipedia, GitHub, MDN in English and Chinese, Hacker News, arXiv, W3C, the Vue Chinese guide, Chrome documentation, BBC News and React. These 11 passed. Stack Overflow returned **HTTP 403** before selection testing. No access controls were bypassed.
+A signed-out Chrome 159 run of the [site script](../../tests/e2e/web.mjs) checked the selected text, toolbar size and placement, search view, dismissal and extension errors. The sample included English Wikipedia, GitHub, MDN in English and Chinese, Hacker News, arXiv, W3C, the Vue Chinese guide, Chrome documentation, BBC News and React. These 11 passed, including a repeat after a GitHub page returned to the top during loading. Stack Overflow returned **HTTP 403** before selection testing. No access controls were bypassed.
+
+For the international set, run `node tests/e2e/web.mjs --languages`. It uses local-script selections on 11 additional public documents from Wikipedia, MDN and React, including Arabic, Hebrew, Persian, Hindi, Thai, Japanese, Korean and four Latin-script languages. This tests selection fidelity and placement. It does not grade translation quality or claim that every Chrome profile has a suitable voice.
 
 In one run the test took 94–103 ms from confirming the page selection to obtaining a DevTools handle for the toolbar, including the intentional 80 ms delay. Page load, frame rate and network latency vary. This small sample does not predict performance on another device. Public pages can change. Review failures individually and keep captures out of Git.
 
