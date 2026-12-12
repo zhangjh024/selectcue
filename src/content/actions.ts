@@ -202,7 +202,7 @@ async function conversion(ui: Surface, refresh = false, destination?: string, or
     err = false
   const isCurrency = ui.cues.conversion === 'currency'
   if (isCurrency) {
-    ui.draw(
+    ui.waiting(
       ui.header(t('Currency', '汇率换算')),
       ui.note(
         refresh

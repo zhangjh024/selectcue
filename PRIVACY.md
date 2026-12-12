@@ -39,7 +39,7 @@ SelectCue shows the destination or service in the relevant controls. No online t
 | Submit a search              | Google, Bing, DuckDuckGo, Baidu, GitHub, YouTube, Wikipedia or Google Scholar receives the original, translated or edited query you submit. A site search includes the site hostname.  |
 | Preview entries or papers    | The English or Chinese Wikipedia API, or Crossref, receives the query. Wikipedia also receives a product name, version and project link for API identification.                        |
 | Request an online definition | DictionaryAPI.dev receives the requested English word.                                                                                                                                 |
-| Open Google Translate        | Google receives the selected text and target language.                                                                                                                                 |
+| Open Google Translate        | Google receives the selected text, target language and any source language you manually chose.                                                                                         |
 | Refresh rates                | Frankfurter receives a request for the same set of ECB reference rates for all users. The amount, selection and currency pair stay local.                                              |
 | Open a link                  | The chosen destination receives a normal browser navigation. This includes selected web links, source URLs, recognized references such as DOI or RFC links, and help or project pages. |
 

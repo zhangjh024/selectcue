@@ -4,7 +4,7 @@ On first use, review the privacy notice and choose “Agree and enable”. If yo
 
 Read across languages
 
-Translate a phrase, look up an English word or listen with a local voice. For longer passages, try a summary or explanation. Support varies by device, page and language. Chrome may need to download a language pack or model. A small built-in glossary and excerpts from your selection can help when a model is unavailable.
+Translate a phrase, look up an English word or listen with a local voice. For longer passages, try a summary or explanation. Support varies by device, page and language. You can check availability in Settings and choose whether Chrome may download a language pack or model. Without a compatible language pack, local translation covers only a small built-in glossary. Summaries can fall back to sentences from the selection.
 
 Follow a reference
 
@@ -20,8 +20,8 @@ Select a measurement, time zone, timestamp, color, encoded string or calculation
 
 You control when it appears
 
-Choose three to five controls including More, pin favorite actions, use a shortcut or pause the toolbar on individual sites. SelectCue works on ordinary web pages in desktop Chrome. It skips editable fields, private windows and restricted pages.
+Choose three to five actions including More, pin favorite actions, use a shortcut or pause the toolbar on individual sites. SelectCue works on ordinary web pages in desktop Chrome. It skips editable fields, private windows and restricted pages.
 
-Your settings and saved clips stay in this browser profile. You can withdraw site consent under Settings → Privacy and delete saved passages in Clips. Online actions are optional. Submitting a search sends the query to your chosen engine and includes the site name for site searches. Previews send the query to Wikipedia or Crossref. Online definitions send the word to DictionaryAPI.dev. Opening Google Translate sends the text and target language to Google. Review the text and source before sharing or sending them.
+Your settings and saved clips stay in this browser profile. You can withdraw site consent under Settings → Privacy and delete saved passages in Clips. Online actions are optional. Submitting a search sends the query to your chosen engine and includes the site name for site searches. Previews send the query to Wikipedia or Crossref. Online definitions send the word to DictionaryAPI.dev. Opening Google Translate sends the text, target language and any source language you chose to Google. Review the text and source before sharing or sending them.
 
 Free and open source. No account, API key, advertising or analytics. The interface is available in English and Simplified Chinese.

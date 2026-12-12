@@ -51,6 +51,14 @@ export const targets = [
   'th',
   'uk',
   'id',
+  'fa',
+  'ur',
+  'he',
+  'el',
+  'bn',
+  'ta',
+  'te',
+  'kn',
 ] as const
 export type Target = (typeof targets)[number]
 export interface Settings {

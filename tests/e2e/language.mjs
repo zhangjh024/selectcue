@@ -73,5 +73,41 @@ export async function run({ home, page, bar, act, dismiss, uiText, log }) {
   log(
     'Simulated setup keeps a copyable excerpt, rejects stale results and releases both model sessions',
   )
+  await p.evaluate(() =>
+    Object.defineProperty(globalThis, 'Translator', {
+      configurable: true,
+      value: {
+        availability: async () => 'unavailable',
+        create: async () => {
+          throw Error('No component available')
+        },
+      },
+    }),
+  )
+  const translated = await bar(p, '#passage', passage)
+  await act(translated, 'translate')
+  await uiText(translated, '.panel', /Open in Google Translate/)
+  const languages = (await translated.inspect('.langs select:first-child')).text
+  for (const name of ['Urdu', 'Persian', 'Hebrew', 'Telugu'])
+    assert.ok(languages.includes(name), name)
+  const query = async () => new URL((await translated.inspect('.panel a.olive')).href).searchParams
+  assert.equal((await query()).get('sl'), 'auto')
+  await translated.focus('.langs select:first-child')
+  await p.keyboard.press('j')
+  await waitFor(
+    async () => (await query()).get('sl'),
+    (value) => value === 'ja',
+  )
+  assert.equal((await query()).get('text'), passage)
+  assert.equal((await query()).get('tl'), 'zh-CN')
+  assert.equal((await translated.inspect()).focusLabel, 'Source language')
+  await translated.action('translate')
+  await translated.action('translate')
+  await uiText(translated, '.panel', /Open in Google Translate/)
+  assert.equal((await query()).get('sl'), 'ja')
+  await dismiss(p, translated)
+  log(
+    'Manual language corrections stay with the selection and carry through to the optional web link',
+  )
   await p.close()
 }

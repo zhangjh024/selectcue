@@ -39,6 +39,7 @@ export class Surface {
   private task = new AbortController()
   private route: Route | null = null
   private focused = 0
+  private restorePicker: string | null = null
   private timer = 0
   private frame = 0
   private keyboard = false
@@ -49,6 +50,7 @@ export class Surface {
   private readonly href = location.href
   translation = ''
   sourceLanguage: string
+  manualSource = ''
   targetLanguage: string
   saving = false
   saved = false
@@ -71,6 +73,7 @@ export class Surface {
     this.panel.setAttribute('role', 'group')
     this.panel.setAttribute('aria-label', this.tr('Action details', '操作详情'))
     this.panel.id = 'cue-panel'
+    this.panel.tabIndex = -1
     this.panel.hidden = true
     this.status.setAttribute('role', 'status')
     this.status.setAttribute('aria-live', 'polite')
@@ -227,8 +230,16 @@ export class Surface {
     }
     if (e.key === 'ArrowDown' && !this.panel.hidden) {
       e.preventDefault()
-      this.panel.querySelector<HTMLElement>('button:not(.close),a,select,input,textarea')?.focus()
+      this.firstControl()?.focus({ preventScroll: true })
     }
+  }
+  private firstControl() {
+    return (
+      Array.from(
+        this.panel.querySelectorAll<HTMLElement>('button:not(.close),a,select,input,textarea'),
+      ).find((el) => !el.matches(':disabled') && el.getClientRects().length) ??
+      this.panel.querySelector<HTMLElement>('.close')
+    )
   }
   private updateButtons() {
     this.buttons.forEach((b, i) => {
@@ -325,13 +336,35 @@ export class Surface {
     this.updateButtons()
     return this.task.signal
   }
+  waiting(...items: Child[]) {
+    this.render(true, items)
+  }
   draw(...items: Child[]) {
+    this.render(false, items)
+  }
+  private render(loading: boolean, items: Child[]) {
     if (!this.alive) return
+    const previous = this.root.activeElement
+    const restore = previous && this.panel.contains(previous)
+    if (previous !== this.panel)
+      this.restorePicker = previous instanceof HTMLSelectElement ? previous.ariaLabel : null
+    this.panel.setAttribute('aria-busy', String(loading))
     this.panel.replaceChildren()
     this.panel.hidden = false
     this.panel.scrollTop = 0
     for (const item of items) if (item) this.panel.append(item)
     this.updatePosition()
+    // Keep keyboard users inside the panel across async swaps. Never move
+    // focus into it when the reader is still on the page or the action bar.
+    if (!restore || !this.alive) return
+    const picker =
+      this.restorePicker &&
+      Array.from(this.panel.querySelectorAll('select')).find(
+        (el) => el.ariaLabel === this.restorePicker,
+      )
+    const next = loading ? this.panel : picker || this.firstControl() || this.panel
+    next.focus({ preventScroll: true })
+    if (!loading) next.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
   }
   header(label: string | Node) {
     return el(

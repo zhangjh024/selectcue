@@ -91,7 +91,7 @@ These recommendations reflect the implemented purposes. A passage or URL can sti
 | Submit a web search      | The [chosen engine](src/search/urls.ts) receives the submitted query, which may be original, translated or edited text. A supported site search includes the hostname. |
 | Request a preview        | [Wikipedia or Crossref](src/search/providers.ts) receives the query. Wikipedia uses the English or Chinese endpoint.                                                   |
 | Choose online definition | [DictionaryAPI.dev](src/language/dictionary.ts) receives the selected English word.                                                                                    |
-| Open a web translation   | [Google Translate](src/content/language.ts) receives the text and target language.                                                                                     |
+| Open a web translation   | [Google Translate](src/content/language.ts) receives the text, target language and any manually chosen source language.                                                |
 | Refresh reference rates  | Frankfurter receives a request for a fixed ECB rate table. The amount and chosen currency pair stay local.                                                             |
 | Open a link or reference | The chosen site receives a normal navigation. Recognized references can open DOI, arXiv, RFC Editor or PubMed pages.                                                   |
 

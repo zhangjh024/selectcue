@@ -34,6 +34,6 @@ A selection alone should cause no external SelectCue request. Inspect the extens
 - Search for **notebook** by submitting the query to the selected engine. A site search also includes the site name. Preview buttons contact Wikipedia or Crossref only when chosen.
 - Select **notebook**, choose **Define**, then explicitly request the DictionaryAPI.dev lookup. An English word is sent for this action.
 - Select **20 USD**, choose **Convert** and refresh via Frankfurter. The request is for a fixed reference table. The text, amount and chosen currency pair stay local.
-- Chrome can offer to download language packs or models. Local voice and model support vary by device, language and page. Where offered, opening Google Translate sends the text and target language to Google.
+- Chrome can offer to download language packs or models. Local voice and model support vary by device, language and page. Where offered, opening Google Translate sends the text, target language and any source language you chose to Google.
 
 No subscription, test account, special hardware or model download is needed to reproduce the glossary, conversion, clips and card checks.

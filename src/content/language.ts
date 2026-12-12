@@ -8,7 +8,7 @@ import {
 } from '../language/index.ts'
 import { targets } from '../core/settings.ts'
 import { MAX_QUERY } from '../core/text.ts'
-import { request } from '../core/bridge.ts'
+import { CueError, request } from '../core/bridge.ts'
 import { translateURL } from '../search/urls.ts'
 import { el, button, icon, langName, link, option, select, tools } from '../ui/dom.ts'
 import type { Surface } from './surface.ts'
@@ -33,7 +33,8 @@ export async function languageAction(
     locale,
   } = ui
   const signal = ui.start(action)
-  const source = ui.sourceLanguage
+  if (action === 'translate') ui.translation = ''
+  const source = ui.manualSource || ui.sourceLanguage
   const target = suggestedTarget(source, { locale, target: ui.targetLanguage })
   const title = tools[action]
   const header = ui.header(el('span', 'meta', icon(title[0]), t(title[1], title[2])))
@@ -49,7 +50,8 @@ export async function languageAction(
         )
   const waiting = ui.note(download ? preparing : t('Working on this device…', '正在本机处理…'))
   waiting.setAttribute('role', 'status')
-  const fallback = download && action === 'translate' && translateURL(text, target)
+  const fallback =
+    download && action === 'translate' && translateURL(text, target, ui.manualSource || undefined)
   // Keep the offline result usable during a potentially long first setup.
   const excerpt =
     preview?.text && preview.offlineLabel
@@ -61,7 +63,7 @@ export async function languageAction(
           ui.footer(ui.copyButton(preview.text)),
         )
       : null
-  ui.draw(
+  ui.waiting(
     header,
     waiting,
     excerpt,
@@ -77,7 +79,7 @@ export async function languageAction(
   try {
     const result = await runLanguage(action, text, {
       locale,
-      source: download || explicit ? source : undefined,
+      source: download || explicit || ui.manualSource ? source : undefined,
       target: ui.targetLanguage,
       allowDownload: download,
       signal,
@@ -98,7 +100,7 @@ export async function languageAction(
     let navigation: HTMLElement | undefined
     if (action === 'translate') {
       ui.translation = result.text
-      const languages = [...new Set([result.source, actual, ...targets])].filter(
+      const languages = [...new Set([...targets, result.source, actual])].filter(
         (l) => l !== 'auto' && l !== 'und',
       )
       function options(current: string) {
@@ -111,6 +113,7 @@ export async function languageAction(
         options(result.source),
         result.source,
         (value) => {
+          ui.manualSource = value
           ui.sourceLanguage = value
           ui.targetLanguage = actual
           void languageAction(ui, 'translate', false, true)
@@ -140,7 +143,8 @@ export async function languageAction(
       )
     }
     if (action === 'translate') {
-      const url = translateURL(text, actual)
+      const url =
+        result.source === actual ? null : translateURL(text, actual, ui.manualSource || undefined)
       if (!result.text && url)
         data.append(
           link(
@@ -206,7 +210,7 @@ async function onlineDictionary(ui: Surface) {
   const { tr: t } = ui
   const signal = ui.start('define')
   const header = ui.header('DictionaryAPI.dev')
-  ui.draw(header, ui.note(t('Looking up word…', '正在查询单词…')))
+  ui.waiting(header, ui.note(t('Looking up word…', '正在查询单词…')))
   try {
     const entry = await request('dictionary', ui.excerpt.text)
     if (signal.aborted) return
@@ -229,12 +233,14 @@ async function onlineDictionary(ui: Surface) {
         ui.copyButton(entry.text + '\n\nWiktionary · ' + cite, true),
       ),
     )
-  } catch {
+  } catch (error) {
     if (!signal.aborted)
       ui.draw(
         header,
         ui.note(
-          t('Dictionary unavailable. Try again later.', '词典服务不可用，请稍后重试。'),
+          error instanceof CueError && error.message === 'limit'
+            ? t('Rate limit reached. Try later.', '请求过多，请稍后再试。')
+            : t('Dictionary unavailable. Try again later.', '词典服务不可用，请稍后重试。'),
           true,
         ),
       )

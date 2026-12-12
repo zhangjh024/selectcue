@@ -128,6 +128,7 @@ try {
     'setup',
     'boundaries',
     'reading',
+    'keyboard',
     'zoom',
     'preferences',
     'clips',
