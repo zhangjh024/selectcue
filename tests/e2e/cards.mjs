@@ -102,6 +102,35 @@ export async function run({
   await frame(p)
   assert.equal(await preview(p), initial)
   log('Rapidly hiding the source before PNG export cannot leak an earlier frame')
+  if (process.env.CLIPBOARD_TEST === '1') {
+    await p.click('header button.soft')
+    await waitFor(
+      () => p.$eval('.snack', (n) => n.innerText),
+      (text) => text.includes('Image copied'),
+    )
+    try {
+      await browser.defaultBrowserContext().overridePermissions(home, ['clipboard-read'])
+      // PNG metadata may change in the OS clipboard. Compare the pixels
+      // in the browser and return only whether our fixture matches.
+      const matches = await p.$eval('canvas', async (original) => {
+        const [item] = await navigator.clipboard.read()
+        if (!item?.types.includes('image/png')) return false
+        const bitmap = await createImageBitmap(await item.getType('image/png'))
+        const { width, height } = original
+        if (bitmap.width !== width || bitmap.height !== height) return false
+        const copy = new OffscreenCanvas(width, height).getContext('2d')
+        copy.drawImage(bitmap, 0, 0)
+        bitmap.close()
+        const pixels = copy.getImageData(0, 0, width, height).data
+        const expected = original.getContext('2d').getImageData(0, 0, width, height).data
+        return expected.every((v, i) => pixels[i] === v)
+      })
+      assert.equal(matches, true)
+    } finally {
+      await browser.defaultBrowserContext().clearPermissionOverrides()
+    }
+    log('Clipboard image pixels match the current card')
+  }
   const hashes = new Set()
   for (const theme of ['grove', 'paper', 'blue', 'type']) {
     await p.click('.tile.' + theme)

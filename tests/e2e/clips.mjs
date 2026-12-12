@@ -151,16 +151,14 @@ export async function run({
   const txt = await download('txt')
   assert.ok(txt.startsWith(beta) && txt.includes(alpha))
   if (process.env.CLIPBOARD_TEST === '1') {
-    await browser
-      .defaultBrowserContext()
-      .overridePermissions(home, ['clipboard-read', 'clipboard-write'])
+    await p.select('.batch select', 'plain')
+    await p.click('.batch button.primary')
+    await waitFor(
+      () => p.$eval('.snack', (n) => n.innerText),
+      (v) => v.includes('Copied'),
+    )
     try {
-      await p.select('.batch select', 'plain')
-      await p.click('.batch button.primary')
-      await waitFor(
-        () => p.$eval('.snack', (n) => n.innerText),
-        (v) => v.includes('Copied'),
-      )
+      await browser.defaultBrowserContext().overridePermissions(home, ['clipboard-read'])
       assert.equal(
         await p.evaluate(
           async (s) => (await navigator.clipboard.readText()) === s,
