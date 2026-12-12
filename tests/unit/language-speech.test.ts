@@ -116,6 +116,68 @@ test('the owner can stop speech and releasing an old signal cannot cancel a late
   assert.equal(synth.cancels, 1)
 })
 
+test('rapid dismissal waits for our delayed start event before cancelling', async (t) => {
+  const synth = browser(t)
+  // Chrome can expose speaking=true before the utterance has fired onstart.
+  synth.speak = (utterance) => {
+    synth.current = utterance
+    synth.speaking = true
+  }
+  const controller = new AbortController()
+  const task = runLanguage('speak', 'hello', { locale: 'en', signal: controller.signal })
+  await flush()
+  const utterance = synth.current
+  assert.ok(utterance)
+  controller.abort()
+  assert.equal((await task).status, 'aborted')
+  assert.equal(synth.cancels, 0)
+  assert.equal(stopSpeaking(), false)
+  utterance.onstart?.()
+  assert.equal(synth.cancels, 1)
+  assert.equal(synth.speaking, false)
+  assert.equal(utterance.onstart, null)
+})
+
+test('a page can queue speech between rapid dismissal and our delayed start event', async (t) => {
+  const synth = browser(t)
+  synth.speak = (utterance) => {
+    synth.current = utterance
+    synth.speaking = true
+  }
+  const task = runLanguage('speak', 'hello', { locale: 'en' })
+  await flush()
+  assert.equal(stopSpeaking(), true)
+  assert.equal((await task).status, 'aborted')
+  synth.pending = true
+  assert.ok(synth.current?.onstart)
+  synth.current.onstart()
+  assert.equal(synth.cancels, 0)
+  assert.equal(synth.speaking, true)
+  synth.finish()
+  assert.equal(stopSpeaking(), false)
+})
+
+test('a dismissed voice which never starts cannot cancel replacement speech', async (t) => {
+  const synth = browser(t)
+  synth.speak = (utterance) => {
+    synth.current = utterance
+    synth.speaking = true
+  }
+  const task = runLanguage('speak', 'hello', { locale: 'en' })
+  await flush()
+  const own = synth.current
+  assert.ok(own?.onstart && own.onerror)
+  const staleStart = own.onstart
+  assert.equal(stopSpeaking(), true)
+  assert.equal((await task).status, 'aborted')
+  synth.current = new Utterance('Page speech')
+  own.onerror()
+  staleStart()
+  assert.equal(synth.cancels, 0)
+  assert.equal(synth.speaking, true)
+  assert.equal(stopSpeaking(), false)
+})
+
 test('waits for voiceschanged without falling through to an online voice', async (t) => {
   const synth = browser(t)
   synth.voices = [{ lang: 'en-US', localService: false }]

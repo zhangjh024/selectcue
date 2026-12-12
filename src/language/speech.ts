@@ -177,9 +177,15 @@ export async function speak(
       }
       function abort() {
         if (owner !== current || finished) return
+        // Chrome can report speaking before our own start event. Settle the UI
+        // now, but retain the bounded start listener to prove ownership first.
+        if (!started) {
+          resolve(aborted())
+          return
+        }
         if (synth.pending) return // cancel() would also discard somebody else's queued speech
         try {
-          if (started && synth.speaking) synth.cancel()
+          if (synth.speaking) synth.cancel()
         } finally {
           finish(aborted())
         }

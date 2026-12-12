@@ -194,7 +194,11 @@ async function main() {
     controller?.abort()
     controller = task
     translate.disabled = true
-    note.textContent = t('Working locally…', '正在本机处理…')
+    const preparing = t(
+      'Chrome is preparing the language pack. The first download may take several minutes.',
+      'Chrome 正在准备语言包，首次下载可能需要几分钟。',
+    )
+    note.textContent = allowDownload ? preparing : t('Working locally…', '正在本机处理…')
     try {
       const result = await runLanguage('translate', original.value, {
         locale,
@@ -203,7 +207,12 @@ async function main() {
         signal: task.signal,
         onProgress: (f) => {
           if (!task.signal.aborted)
-            note.textContent = t('Downloading… ', '正在下载… ') + Math.round(f * 100) + '%'
+            note.textContent =
+              f <= 0
+                ? preparing
+                : f >= 1
+                  ? t('Preparing the model…', '正在准备模型…')
+                  : t('Downloading… ', '正在下载… ') + Math.round(f * 100) + '%'
         },
       })
       if (task.signal.aborted) return

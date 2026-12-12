@@ -29,13 +29,31 @@ export async function languageAction(
   const target = suggestedTarget(source, { locale, target: ui.targetLanguage })
   const title = tools[action]
   const header = ui.header(el('span', 'meta', icon(title[0]), t(title[1], title[2])))
-  const waiting = ui.note(
-    download
-      ? t('Loading on this device…', '正在本机加载…')
-      : t('Working on this device…', '正在本机处理…'),
-  )
+  const preparing =
+    action === 'translate'
+      ? t(
+          'Chrome is preparing the language pack. The first download can take several minutes.',
+          'Chrome 正在准备语言包，首次下载可能需要几分钟。',
+        )
+      : t(
+          'Chrome is preparing the model. The first download may take a while.',
+          'Chrome 正在准备本地模型，首次下载可能需要较长时间。',
+        )
+  const waiting = ui.note(download ? preparing : t('Working on this device…', '正在本机处理…'))
   waiting.setAttribute('role', 'status')
-  ui.draw(header, waiting)
+  const fallback = download && action === 'translate' && translateURL(text, target)
+  ui.draw(
+    header,
+    waiting,
+    fallback
+      ? link(
+          t('Open in Google Translate', '在 Google 翻译中打开'),
+          fallback,
+          'olive block',
+          ArrowUpRight,
+        )
+      : null,
+  )
   try {
     const result = await runLanguage(action, text, {
       locale,
@@ -46,9 +64,11 @@ export async function languageAction(
       onProgress: (progress) => {
         if (!signal.aborted)
           waiting.textContent =
-            progress >= 1
-              ? t('Preparing the on-device model…', '正在准备本地模型…')
-              : t('Downloading… ', '正在下载… ') + Math.round(progress * 100) + '%'
+            progress <= 0
+              ? preparing
+              : progress >= 1
+                ? t('Preparing the on-device model…', '正在准备本地模型…')
+                : t('Downloading… ', '正在下载… ') + Math.round(progress * 100) + '%'
       },
     })
     if (signal.aborted || result.status === 'aborted') return

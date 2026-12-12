@@ -39,6 +39,8 @@ Translation respects reported input quotas. If a call exceeds a quota, bounded s
 
 Speech begins only when the page is neither speaking, paused nor waiting, and only with a matching voice reporting `localService === true`. The module waits briefly for `voiceschanged` on systems that populate the voice list asynchronously. A successful result indicates that the voice started. The caller can abort the action or call `stopSpeaking()`.
 
+Chrome can report active speech before delivering the utterance's start event. If the panel closes in that interval, the UI request settles immediately. The module waits for its own start event before attempting cancellation, with a five-second deadline measured from the speech request.
+
 [SpeechSynthesis.cancel()](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis/cancel) clears the entire queue. If another utterance is [pending](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis/pending), SelectCue leaves the queue untouched. In this case its current utterance may finish after the panel closes.
 
 ## Optional online dictionary
@@ -68,6 +70,10 @@ On December 12, 2026, Chrome 159.0.8154.59 on macOS arm64 was exercised using a 
 - Independent HTTPS requests to the public English endpoint for `example`, `attention` and `hello` returned entries that passed source and license checks. All three attributed English Wiktionary and CC BY-SA 3.0.
 - The browser produced the glossary equivalents of `open source` in Spanish and Simplified Chinese. A separate isolated-world invocation translated `注意力残留` into English via the local glossary. An unfamiliar passage returned the confirmation state before any model setup.
 - A 25-iteration local timing check on one repeated English paragraph totaling 18,460 UTF-16 units measured medians of 0.1 ms for the bounded language guess and 0.8 ms for extraction. These are observations on one machine and one synthetic input.
+
+#### Installed extension speech check
+
+With the unpacked extension installed in muted Chrome, an existing page utterance continued when Listen was clicked. A separate test queued page speech during extension playback. The page utterance started successfully after panel dismissal. An immediate click outside the toolbar right after Listen reproduced a race in two out of five attempts. After the start-event fix, all 25 repeats showed an idle speech queue 330 ms after dismissal. This final check used no competing page speech.
 
 #### Native translation check
 
